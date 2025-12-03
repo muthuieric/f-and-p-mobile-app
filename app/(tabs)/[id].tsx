@@ -1,20 +1,74 @@
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Linking, Platform, Modal, Alert } from 'react-native';
 import React, { useState, useCallback } from 'react';
 import { useLocalSearchParams, Stack, Link, useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Package, MapPin, User, Phone, CheckCircle, Truck, QrCode, ChevronLeft } from 'lucide-react-native';
+import { 
+    Package, MapPin, User, Phone, CheckCircle, Truck, QrCode, 
+    ChevronLeft, Archive, PackageCheck, FileText, CreditCard, 
+    Navigation, AlertTriangle, X
+} from 'lucide-react-native';
 
 import { useShipmentApi } from '@/hooks/useShipmentApi';
 import { Shipment } from '@/types';
 
-const DetailRow = ({ icon: Icon, label, value, isLast }: { icon: React.ElementType, label: string, value: string | null, isLast?: boolean }) => (
-  <View style={[styles.detailRow, isLast && styles.lastDetailRow]}>
-    <View style={styles.iconContainer}>
-      <Icon color="#2563eb" size={24} />
+// --- 1. MAP HELPER ---
+const openMap = (address: string) => {
+  const scheme = Platform.select({ ios: 'maps:0,0?q=', android: 'geo:0,0?q=' });
+  // Encode address to ensure spaces/characters work in URL
+  const label = encodeURIComponent(address);
+  const url = Platform.select({
+    ios: `${scheme}${label}`,
+    android: `${scheme}${label}`
+  });
+
+  if (url) {
+      Linking.openURL(url);
+  }
+};
+
+const handleCall = (phoneNumber?: string | null) => {
+    if (phoneNumber) Linking.openURL(`tel:${phoneNumber}`);
+};
+
+const SectionHeader = ({ title, icon: Icon }: { title: string, icon: any }) => (
+    <View className="flex-row items-center mb-3">
+        <Icon size={18} color="#64748b" />
+        <Text className="text-sm font-bold text-slate-600 ml-2 uppercase">{title}</Text>
     </View>
-    <View style={styles.detailContent}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value || 'N/A'}</Text>
+);
+
+// --- FIXED DETAIL ROW ---
+const DetailRow = ({ 
+    label, 
+    value, 
+    isPhone = false, 
+    isLast = false,
+    hasAction = false,
+    onAction = () => {}
+}: { label: string, value: string | null | undefined, isPhone?: boolean, isLast?: boolean, hasAction?: boolean, onAction?: () => void }) => (
+  // Changed items-center to items-start for better multi-line text alignment
+  <View className={`flex-row justify-between items-start py-3 ${!isLast ? 'border-b border-slate-100' : ''}`}>
+    {/* Label takes ~30% width to prevent squashing */}
+    <Text className="text-sm text-slate-500 font-medium w-[30%] pt-1">{label}</Text>
+    
+    {/* Value takes remaining space with flex-1 */}
+    <View className="flex-1 flex-row justify-end items-center flex-wrap">
+        {isPhone && value ? (
+            <TouchableOpacity onPress={() => handleCall(value)} className="flex-row items-center bg-blue-50 px-2.5 py-1.5 rounded-md">
+                <Text className="text-blue-600 font-semibold text-sm">{value}</Text>
+                <Phone size={12} color="#2563eb" style={{ marginLeft: 6 }} />
+            </TouchableOpacity>
+        ) : (
+            // Removed max-w-[60%], added flex-1 and leading-5 for better spacing
+            <Text className="text-slate-900 font-semibold text-sm text-right leading-5">{value || 'N/A'}</Text>
+        )}
+        
+        {/* Navigation/Action Button */}
+        {hasAction && value && (
+            <TouchableOpacity onPress={onAction} className="ml-3 bg-blue-50 p-2 rounded-full mt-0.5">
+                <Navigation size={14} color="#2563eb" />
+            </TouchableOpacity>
+        )}
     </View>
   </View>
 );
@@ -22,40 +76,52 @@ const DetailRow = ({ icon: Icon, label, value, isLast }: { icon: React.ElementTy
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  
-  // Use Hook
-  const { getShipmentDetails } = useShipmentApi();
+  const { getShipmentDetails, updateStatus } = useShipmentApi();
 
   const [task, setTask] = useState<Shipment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Issue Modal State
+  const [showIssueModal, setShowIssueModal] = useState(false);
+  const [updating, setUpdating] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
         if (!id) return;
-
         const fetchTask = async () => {
             if (!task) setIsLoading(true); 
             setError(null);
             try {
                 const data = await getShipmentDetails(id);
-                // Infer Type for UI (Pending = Pickup)
-                const type = data.status === 'Pending' ? 'Pickup' : 'Delivery';
-                setTask({ ...data, type });
+                setTask(data);
             } catch (err: any) {
                 setError(err.message);
             } finally {
                 setIsLoading(false);
             }
         };
-
         fetchTask();
     }, [id])
   );
 
+  const handleReportIssue = async (reason: string) => {
+      setUpdating(true);
+      try {
+          await updateStatus(id, 'Failed', reason); 
+          Alert.alert("Reported", `Issue "${reason}" reported. Task marked as failed.`);
+          setShowIssueModal(false);
+          router.back();
+      } catch (err) {
+          Alert.alert("Error", "Failed to update status.");
+      } finally {
+          setUpdating(false);
+      }
+  };
+
   if (isLoading && !task) {
     return (
-      <SafeAreaView style={styles.loadingContainer}>
+      <SafeAreaView className="flex-1 justify-center items-center bg-slate-50">
         <ActivityIndicator size="large" color="#2563eb" />
       </SafeAreaView>
     );
@@ -63,58 +129,132 @@ export default function TaskDetailScreen() {
 
   if (error || !task) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{error || 'Task not found.'}</Text>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backButtonText}>Go Back</Text>
-          </TouchableOpacity>
-        </View>
+      <SafeAreaView className="flex-1 bg-slate-50 justify-center items-center p-6">
+        <Text className="text-lg text-red-500 mb-6 text-center">{error || 'Task not found.'}</Text>
+        <TouchableOpacity onPress={() => router.back()} className="py-3 px-6 bg-slate-100 rounded-lg">
+            <Text className="text-slate-600 font-semibold">Go Back</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     );
   }
   
-  const isPickup = task.status === 'Pending';
   const isDelivered = task.status === 'Delivered';
+  const isFailed = task.status === 'Failed';
+
+  const getStatusIcon = (status: string) => {
+    switch(status.toLowerCase()) {
+        case 'delivered': return CheckCircle;
+        case 'failed': return AlertTriangle;
+        case 'in transit': return Truck;
+        case 'warehouse': return Archive;
+        case 'collected': return PackageCheck;
+        default: return Truck;
+    }
+  };
+
+  const getScanButtonText = () => {
+      switch(task.status) {
+          case 'Pending': return 'Scan for Collection';
+          case 'Collected': return 'Scan for Warehouse';
+          case 'Warehouse': return 'Scan for Transit';
+          case 'In Transit': return 'Scan for Delivery';
+          default: return 'Scan';
+      }
+  };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView className="flex-1 bg-slate-50" edges={['top']}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
+      {/* Header */}
+      <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-slate-100">
+        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full bg-slate-100 items-center justify-center">
           <ChevronLeft size={24} color="#0f172a" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Shipment Details</Text>
-        <View style={{ width: 40 }} /> 
+        <Text className="text-lg font-bold text-slate-900">Shipment Details</Text>
+        <View className="w-10" /> 
       </View>
       
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        
         {/* Status Banner */}
-        <View style={styles.statusCard}>
+        <View className="flex-row justify-between items-center bg-white p-5 rounded-2xl mb-5 shadow-sm">
             <View>
-                <Text style={styles.statusLabel}>Current Status</Text>
-                <Text style={[styles.statusValue, { color: isDelivered ? '#10b981' : '#2563eb' }]}>
+                <Text className="text-xs font-bold text-slate-500 uppercase mb-1">Current Status</Text>
+                <Text className={`text-xl font-extrabold ${isDelivered ? 'text-green-500' : isFailed ? 'text-red-500' : 'text-blue-600'}`}>
                     {task.status}
                 </Text>
+                {isFailed && task.failureReason && (
+                    <Text className="text-sm text-red-400 font-medium mt-1">Reason: {task.failureReason}</Text>
+                )}
             </View>
-            <View style={[styles.statusIcon, { backgroundColor: isDelivered ? '#dcfce7' : '#eff6ff' }]}>
-                {isDelivered ? <CheckCircle size={28} color="#10b981" /> : <Truck size={28} color="#2563eb" />}
+            <View className={`w-14 h-14 rounded-full items-center justify-center ${isDelivered ? 'bg-green-100' : isFailed ? 'bg-red-100' : 'bg-blue-50'}`}>
+                {React.createElement(getStatusIcon(task.status), { 
+                    size: 28, 
+                    color: isDelivered ? '#10b981' : isFailed ? '#ef4444' : '#2563eb' 
+                })}
             </View>
         </View>
 
-        {/* Details Card */}
-        <View style={styles.card}>
-            <DetailRow icon={Package} label="Tracking Number" value={task.trackingNumber} />
-            <DetailRow icon={isPickup ? Truck : CheckCircle} label="Task Type" value={task.type || "Delivery"} />
-            <DetailRow icon={MapPin} label="Address / Destination" value={task.destination} />
-            <DetailRow icon={User} label="Contact Name" value={task.receiverName || "Unknown"} />
-            <DetailRow icon={Phone} label="Contact Phone" value={task.receiverPhone || "N/A"} isLast />
+        {/* Receiver Details */}
+        <View className="bg-white rounded-2xl p-4 mb-4 shadow-sm">
+            <SectionHeader title="Receiver Details" icon={User} />
+            <DetailRow label="Name" value={task.receiverName} />
+            <DetailRow label="Phone" value={task.receiverPhone} isPhone />
+            <DetailRow 
+                label="Destination" 
+                value={task.destination} 
+                isLast 
+                hasAction={!!task.destination} 
+                onAction={() => openMap(task.destination)} 
+            />
         </View>
+
+        {/* Sender Details */}
+        <View className="bg-white rounded-2xl p-4 mb-4 shadow-sm">
+            <SectionHeader title="Sender Details" icon={Package} />
+            <DetailRow label="Name" value={task.sender} />
+            <DetailRow 
+                label="Address" 
+                value={task.pickupAddress} 
+                hasAction={!!task.pickupAddress} 
+                onAction={() => task.pickupAddress && openMap(task.pickupAddress)}
+            />
+            <DetailRow label="Phone" value={task.senderPhone} isPhone isLast />
+        </View>
+
+        {/* Package & Instructions */}
+        <View className="bg-white rounded-2xl p-4 mb-4 shadow-sm">
+            <SectionHeader title="Package Info" icon={FileText} />
+            <DetailRow label="Tracking ID" value={task.trackingNumber} />
+            <DetailRow label="Type" value={task.packageType || task.type || 'Standard'} />
+            <DetailRow label="Instructions" value={task.instructions} isLast={!task.amount} />
+            
+            {/* Payment Section */}
+            {task.amount ? (
+                <>
+                    <View className="h-px bg-slate-100 my-3" />
+                    <SectionHeader title="Payment" icon={CreditCard} />
+                    <DetailRow label="Amount" value={`$${task.amount}`} />
+                    <DetailRow label="Method" value={task.paymentMethod} />
+                    <DetailRow label="Status" value={task.paymentStatus} isLast />
+                </>
+            ) : null}
+        </View>
+
       </ScrollView>
 
-      {!isDelivered && (
-          <View style={styles.footer}>
+      {/* Footer Actions */}
+      {!isDelivered && !isFailed && (
+          <View className="absolute bottom-0 left-0 right-0 bg-white p-5 pb-8 border-t border-slate-100 flex-row gap-3">
+            <TouchableOpacity 
+                onPress={() => setShowIssueModal(true)}
+                className="flex-1 items-center justify-center bg-red-50 border border-red-200 py-4 rounded-xl"
+            >
+                <AlertTriangle size={24} color="#ef4444" />
+                <Text className="text-red-600 text-sm font-bold mt-1">Report Issue</Text>
+            </TouchableOpacity>
+
             <Link 
               href={{
                 pathname: "/(tabs)/scanner",
@@ -122,42 +262,59 @@ export default function TaskDetailScreen() {
               }} 
               asChild
             >
-              <TouchableOpacity style={styles.scanButton}>
+              <TouchableOpacity className="flex-[3] flex-row items-center justify-center bg-blue-600 py-4 rounded-xl shadow-md shadow-blue-200">
                 <QrCode size={24} color="white" style={{ marginRight: 10 }} />
-                <Text style={styles.scanButtonText}>
-                    {isPickup ? "Scan for Pickup" : "Scan for Delivery"}
+                <Text className="text-white text-lg font-bold">
+                    {getScanButtonText()}
                 </Text>
               </TouchableOpacity>
             </Link>
           </View>
       )}
+
+      {/* Report Issue Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={showIssueModal}
+        onRequestClose={() => setShowIssueModal(false)}
+      >
+        <View className="flex-1 justify-end bg-black/50">
+            <View className="bg-white rounded-t-3xl p-6">
+                <View className="flex-row justify-between items-center mb-6">
+                    <Text className="text-xl font-bold text-slate-900">Report Delivery Issue</Text>
+                    <TouchableOpacity onPress={() => setShowIssueModal(false)} className="p-2 bg-slate-100 rounded-full">
+                        <X size={20} color="#64748b" />
+                    </TouchableOpacity>
+                </View>
+
+                <View className="gap-3 mb-8">
+                    {[
+                        "Customer Unavailable", 
+                        "Wrong Address / Location", 
+                        "Gate Locked / No Access", 
+                        "Package Refused", 
+                        "Package Damaged"
+                    ].map((reason) => (
+                        <TouchableOpacity 
+                            key={reason}
+                            onPress={() => handleReportIssue(reason)}
+                            className="p-4 bg-slate-50 border border-slate-200 rounded-xl"
+                        >
+                            <Text className="text-slate-700 font-semibold text-base">{reason}</Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+
+                {updating && (
+                    <View className="absolute inset-0 bg-white/80 justify-center items-center rounded-t-3xl">
+                        <ActivityIndicator size="large" color="#ef4444" />
+                    </View>
+                )}
+            </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, backgroundColor: 'white', borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
-  headerButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#0f172a' },
-  scrollContent: { padding: 20, paddingBottom: 100 },
-  statusCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'white', padding: 20, borderRadius: 16, marginBottom: 20, shadowColor: "#64748b", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 3 },
-  statusLabel: { fontSize: 13, color: '#64748b', marginBottom: 4, fontWeight: '600', textTransform: 'uppercase' },
-  statusValue: { fontSize: 20, fontWeight: '800' },
-  statusIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: 'white', borderRadius: 16, paddingVertical: 10, shadowColor: "#64748b", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
-  detailRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
-  lastDetailRow: { borderBottomWidth: 0 },
-  iconContainer: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#eff6ff', alignItems: 'center', justifyContent: 'center', marginRight: 16 },
-  detailContent: { flex: 1 },
-  detailLabel: { fontSize: 12, color: '#64748b', marginBottom: 4, fontWeight: '600', textTransform: 'uppercase' },
-  detailValue: { fontSize: 16, fontWeight: '600', color: '#0f172a' },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'white', padding: 20, paddingBottom: 30, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
-  scanButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#2563eb', paddingVertical: 18, borderRadius: 14, shadowColor: "#2563eb", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 5 },
-  scanButtonText: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-  errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  errorText: { fontSize: 18, color: '#ef4444', marginBottom: 20, textAlign: 'center' },
-  backButton: { paddingVertical: 12, paddingHorizontal: 24, backgroundColor: '#f1f5f9', borderRadius: 8 },
-  backButtonText: { color: '#475569', fontWeight: '600' }
-});

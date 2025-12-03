@@ -1,35 +1,76 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useState } from 'react';
-import { StyleSheet, Text, View, Alert, ActivityIndicator } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, Alert, ActivityIndicator, AppState, BackHandler, TouchableOpacity } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Button from "@/components/ui/Button";
-
+import Button from "@/components/ui/Button"; // Assumed to be NativeWind ready or compatible
 import { useShipmentApi } from '@/hooks/useShipmentApi';
 
 export default function ScannerScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMounted, setIsMounted] = useState(true);
   
-  // Use Hook
+  const isFocused = useIsFocused();
+  const [isAppActive, setIsAppActive] = useState(true);
+
   const { updateStatus } = useShipmentApi();
-  
   const { shipmentId, trackingNumber, currentStatus } = useLocalSearchParams<{ shipmentId: string, trackingNumber: string, currentStatus: string }>();
   const router = useRouter();
 
-  if (!permission) return <View style={styles.container} />;
+  const safeExit = (targetRoute?: string, params?: any) => {
+    setIsMounted(false); 
+    setTimeout(() => {
+        if (targetRoute) {
+            router.replace({ pathname: targetRoute as any, params });
+        } else {
+            router.back();
+        }
+    }, 100); 
+  };
 
+  // --- FIXED BACK HANDLER (Prevents Crash) ---
+  useEffect(() => {
+    if (!isFocused) return;
+
+    const onBackPress = () => { 
+        safeExit(); 
+        return true; 
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => subscription.remove();
+  }, [isFocused]);
+
+  useEffect(() => {
+    if (isFocused) {
+      setScanned(false);
+      setIsLoading(false);
+      setIsMounted(true);
+    }
+  }, [isFocused]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      setIsAppActive(nextAppState === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
+  if (!permission) return <View className="flex-1 bg-black" />;
+  
   if (!permission.granted) {
     return (
-      <SafeAreaView style={styles.permissionContainer}>
-        <View style={styles.permissionContent}>
-          <View style={styles.iconCircle}>
+      <SafeAreaView className="flex-1 bg-slate-50 justify-center p-5">
+        <View className="items-center p-6 bg-white rounded-2xl shadow-sm">
+          <View className="w-20 h-20 rounded-full bg-blue-50 items-center justify-center mb-5">
             <Ionicons name="camera" size={40} color="#2563eb" />
           </View>
-          <Text style={styles.permissionTitle}>Camera Access Needed</Text>
-          <Text style={styles.permissionText}>
+          <Text className="text-xl font-bold text-slate-900 mb-2 text-center">Camera Access Needed</Text>
+          <Text className="text-base text-slate-500 text-center mb-6">
             We need permission to access your camera to scan tracking barcodes.
           </Text>
           <Button onPress={requestPermission} title="Grant Permission" />
@@ -53,31 +94,30 @@ export default function ScannerScreen() {
 
     setIsLoading(true);
 
-    // Logic moved to frontend state determination, api update stays generic
     let nextStatus = '';
-    if (currentStatus === 'Pending') nextStatus = 'In Transit';
-    else if (currentStatus === 'In Transit') nextStatus = 'Delivered';
+    const s = currentStatus?.toLowerCase();
+
+    if (s === 'pending') nextStatus = 'Collected';
+    else if (s === 'collected') nextStatus = 'Warehouse';
+    else if (s === 'warehouse') nextStatus = 'In Transit';
+    else if (s === 'in transit') nextStatus = 'Delivered';
     else {
       Alert.alert('Status Info', `This package is already ${currentStatus}.`);
       setIsLoading(false);
-      router.back();
+      safeExit();
       return;
     }
 
     try {
-      // Clean API Call
       await updateStatus(shipmentId, nextStatus);
 
       if (nextStatus === 'Delivered') {
-        router.replace({ 
-            pathname: '/(tabs)/signature', 
-            params: { shipmentId, trackingNumber } 
-        });
+        safeExit('/(tabs)/signature', { shipmentId, trackingNumber });
       } else {
         Alert.alert(
             'Success', 
-            `Package ${trackingNumber} picked up!`,
-            [{ text: 'OK', onPress: () => router.back() }]
+            `Status updated to: ${nextStatus}`,
+            [{ text: 'OK', onPress: () => safeExit() }] 
         );
       }
     } catch (error: any) {
@@ -88,50 +128,48 @@ export default function ScannerScreen() {
     }
   };
 
+  const showCamera = isFocused && isAppActive && isMounted;
+
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-black">
       <Stack.Screen options={{ title: `Scan ${trackingNumber}`, headerBackTitle: 'Back' }} />
       
-      <CameraView
-        onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
-        barcodeScannerSettings={{ barcodeTypes: ["qr", "code128"] }}
-        style={StyleSheet.absoluteFillObject}
-      />
+      {showCamera && (
+        <CameraView
+            onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+            barcodeScannerSettings={{ barcodeTypes: ["qr", "code128"] }}
+            className="absolute inset-0"
+        />
+      )}
 
-      <View style={styles.overlay}>
-        <View style={styles.scanFrame}>
-            <View style={styles.cornerTL} />
-            <View style={styles.cornerTR} />
-            <View style={styles.cornerBL} />
-            <View style={styles.cornerBR} />
+      {/* Overlay UI */}
+      <View className="absolute inset-0 justify-center items-center">
+        <View className="w-64 h-64 relative">
+            {/* Corners */}
+            <View className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-blue-600" />
+            <View className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-blue-600" />
+            <View className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-blue-600" />
+            <View className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-blue-600" />
         </View>
-        <Text style={styles.instructionText}>Align code within frame</Text>
+        <View className="mt-8 bg-black/60 px-4 py-2 rounded-full">
+            <Text className="text-white text-base font-semibold">
+                Scanning for: {
+                    currentStatus === 'Pending' ? 'Collection' :
+                    currentStatus === 'Collected' ? 'Warehouse Entry' :
+                    currentStatus === 'Warehouse' ? 'Transit' :
+                    'Delivery'
+                }
+            </Text>
+        </View>
       </View>
 
+      {/* Loading Overlay */}
       {isLoading && (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" color="#fff" />
-          <Text style={styles.loadingText}>Updating Status...</Text>
+        <View className="absolute inset-0 bg-black/70 justify-center items-center">
+          <ActivityIndicator size="large" color="#ffffff" />
+          <Text className="text-white mt-4 text-lg font-semibold">Updating Status...</Text>
         </View>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'black' },
-  permissionContainer: { flex: 1, backgroundColor: '#f8fafc', justifyContent: 'center', padding: 20 },
-  permissionContent: { alignItems: 'center', padding: 24, backgroundColor: 'white', borderRadius: 16 },
-  iconCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#eff6ff', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  permissionTitle: { fontSize: 20, fontWeight: 'bold', color: '#0f172a', marginBottom: 10 },
-  permissionText: { fontSize: 16, color: '#64748b', textAlign: 'center', marginBottom: 24 },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center' },
-  scanFrame: { width: 250, height: 250, position: 'relative' },
-  instructionText: { color: 'white', marginTop: 20, fontSize: 16, fontWeight: '600', backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, overflow: 'hidden' },
-  cornerTL: { position: 'absolute', top: 0, left: 0, width: 40, height: 40, borderTopWidth: 4, borderLeftWidth: 4, borderColor: '#2563eb' },
-  cornerTR: { position: 'absolute', top: 0, right: 0, width: 40, height: 40, borderTopWidth: 4, borderRightWidth: 4, borderColor: '#2563eb' },
-  cornerBL: { position: 'absolute', bottom: 0, left: 0, width: 40, height: 40, borderBottomWidth: 4, borderLeftWidth: 4, borderColor: '#2563eb' },
-  cornerBR: { position: 'absolute', bottom: 0, right: 0, width: 40, height: 40, borderBottomWidth: 4, borderRightWidth: 4, borderColor: '#2563eb' },
-  loadingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0, 0, 0, 0.7)', justifyContent: 'center', alignItems: 'center' },
-  loadingText: { color: 'white', marginTop: 16, fontSize: 18, fontWeight: '600' }
-});

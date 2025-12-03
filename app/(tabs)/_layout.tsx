@@ -43,7 +43,17 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen name="[id]" options={{ href: null, headerShown: false }} />
-      <Tabs.Screen name="scanner" options={{ href: null, headerShown: false, tabBarStyle: { display: "none" } }} />
+      
+      <Tabs.Screen
+        name="scanner"
+        options={{
+          href: null,
+          headerShown: false,
+          tabBarStyle: { display: "none" },
+          unmountOnBlur: true,
+        }}
+      />
+      
       <Tabs.Screen name="signature" options={{ href: null, headerShown: false, tabBarStyle: { display: "none" } }} />
     </Tabs>
   );
