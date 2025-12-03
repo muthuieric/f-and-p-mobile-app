@@ -14,7 +14,6 @@ import { Shipment } from '@/types';
 // --- 1. MAP HELPER ---
 const openMap = (address: string) => {
   const scheme = Platform.select({ ios: 'maps:0,0?q=', android: 'geo:0,0?q=' });
-  // Encode address to ensure spaces/characters work in URL
   const label = encodeURIComponent(address);
   const url = Platform.select({
     ios: `${scheme}${label}`,
@@ -37,7 +36,6 @@ const SectionHeader = ({ title, icon: Icon }: { title: string, icon: any }) => (
     </View>
 );
 
-// --- FIXED DETAIL ROW ---
 const DetailRow = ({ 
     label, 
     value, 
@@ -46,12 +44,9 @@ const DetailRow = ({
     hasAction = false,
     onAction = () => {}
 }: { label: string, value: string | null | undefined, isPhone?: boolean, isLast?: boolean, hasAction?: boolean, onAction?: () => void }) => (
-  // Changed items-center to items-start for better multi-line text alignment
   <View className={`flex-row justify-between items-start py-3 ${!isLast ? 'border-b border-slate-100' : ''}`}>
-    {/* Label takes ~30% width to prevent squashing */}
     <Text className="text-sm text-slate-500 font-medium w-[30%] pt-1">{label}</Text>
     
-    {/* Value takes remaining space with flex-1 */}
     <View className="flex-1 flex-row justify-end items-center flex-wrap">
         {isPhone && value ? (
             <TouchableOpacity onPress={() => handleCall(value)} className="flex-row items-center bg-blue-50 px-2.5 py-1.5 rounded-md">
@@ -59,11 +54,9 @@ const DetailRow = ({
                 <Phone size={12} color="#2563eb" style={{ marginLeft: 6 }} />
             </TouchableOpacity>
         ) : (
-            // Removed max-w-[60%], added flex-1 and leading-5 for better spacing
             <Text className="text-slate-900 font-semibold text-sm text-right leading-5">{value || 'N/A'}</Text>
         )}
         
-        {/* Navigation/Action Button */}
         {hasAction && value && (
             <TouchableOpacity onPress={onAction} className="ml-3 bg-blue-50 p-2 rounded-full mt-0.5">
                 <Navigation size={14} color="#2563eb" />
@@ -82,7 +75,6 @@ export default function TaskDetailScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  // Issue Modal State
   const [showIssueModal, setShowIssueModal] = useState(false);
   const [updating, setUpdating] = useState(false);
 
@@ -228,7 +220,13 @@ export default function TaskDetailScreen() {
             <SectionHeader title="Package Info" icon={FileText} />
             <DetailRow label="Tracking ID" value={task.trackingNumber} />
             <DetailRow label="Type" value={task.packageType || task.type || 'Standard'} />
-            <DetailRow label="Instructions" value={task.instructions} isLast={!task.amount} />
+            
+            {/* UPDATED: Uses 'specialInstructions' now */}
+            <DetailRow 
+                label="Instructions" 
+                value={task.specialInstructions} 
+                isLast={!task.amount} 
+            />
             
             {/* Payment Section */}
             {task.amount ? (
