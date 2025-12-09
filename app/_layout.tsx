@@ -1,5 +1,5 @@
 import { ClerkProvider, ClerkLoaded, useAuth, useUser } from "@clerk/clerk-expo";
-import { Slot, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View, Alert } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -21,46 +21,32 @@ function InitialLayout() {
   const router = useRouter();
 
   useEffect(() => {
-    // Wait for both Auth and User data to load before making decisions
     if (!isAuthLoaded || !isUserLoaded) return;
 
     const inTabsGroup = segments[0] === "(tabs)";
     const inAuthGroup = segments[0] === "(auth)";
-
-    console.log("Auth Check:", { isSignedIn, inTabsGroup, inAuthGroup });
+    const isScannerOrSignature = segments[0] === "scanner" || segments[0] === "signature";
 
     if (isSignedIn) {
-      // --- IMPORTANT: ROLE CHECK RESTORED ---
       const role = user?.publicMetadata?.role;
-
       if (role !== "driver") {
-        Alert.alert(
-          "Access Denied",
-          "This app is strictly for Drivers. Please use the Customer Portal or Admin Dashboard.",
-          [
-            { text: "OK", onPress: () => signOut() }
-          ]
-        );
+        Alert.alert("Access Denied", "Drivers only.", [{ text: "OK", onPress: () => signOut() }]);
         return;
       }
-      // --------------------------------------
 
-      if (!inTabsGroup) {
-        // User is signed in and verified as driver, redirect to dashboard
+      // FIX: Only redirect to dashboard if user is in (auth) group (Login Page)
+      // We ALLOW scanner and signature screens to stay open.
+      if (inAuthGroup) {
         router.replace("/(tabs)");
       }
     } else if (!isSignedIn) {
-      // User is NOT signed in
-      if (inTabsGroup) {
-        router.replace("/(auth)/sign-in");
-      } else if (!inAuthGroup && !inTabsGroup) {
-        // Catch-all for root: Send to Sign In
+      // If not logged in, kick out of Tabs/Scanner/Signature
+      if (inTabsGroup || isScannerOrSignature) {
         router.replace("/(auth)/sign-in");
       }
     }
   }, [isSignedIn, isAuthLoaded, isUserLoaded, segments, user]);
 
-  // 1. Loading State (Wait for Clerk Auth AND User Data)
   if (!isAuthLoaded || !isUserLoaded) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#f8fafc" }}>
@@ -69,19 +55,27 @@ function InitialLayout() {
     );
   }
 
-  // 2. ANTI-FLICKER BLOCK:
-  // If user is NOT signed in, but somehow we are trying to render the (tabs) group,
-  // show a spinner instead of the Dashboard. This prevents the crash/flicker.
-  const inTabsGroup = segments[0] === "(tabs)";
-  if (!isSignedIn && inTabsGroup) {
-      return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#f8fafc" }}>
-            <ActivityIndicator size="large" color="#2563eb" />
-        </View>
-      );
-  }
-
-  return <Slot />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(auth)" />
+      <Stack.Screen 
+        name="scanner" 
+        options={{ 
+          presentation: 'fullScreenModal',
+          animation: 'fade',
+          headerShown: false 
+        }} 
+      />
+      <Stack.Screen 
+        name="signature" 
+        options={{ 
+          presentation: 'modal',
+          headerShown: false 
+        }} 
+      />
+    </Stack>
+  );
 }
 
 export default function RootLayout() {

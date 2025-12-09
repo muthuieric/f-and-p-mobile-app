@@ -186,7 +186,7 @@ export default function Dashboard() {
             contentContainerStyle={{ paddingRight: 40 }}
         >
             <View className="flex-row mr-4 pr-4 border-r border-slate-200">
-                <FilterChip label="Today" active={dateFilter === "Today"} onPress={() => setDateFilter("Today")} />
+                <FilterChip label="Tooday" active={dateFilter === "Today"} onPress={() => setDateFilter("Today")} />
                 <FilterChip label="Week" active={dateFilter === "Week"} onPress={() => setDateFilter("Week")} />
                 <FilterChip label="All" active={dateFilter === "All"} onPress={() => setDateFilter("All")} />
             </View>

@@ -1,14 +1,18 @@
 import { Platform } from "react-native";
 
-// MUST match the IP from your ifconfig
-const DEV_API_URL = "http://192.168.0.16:4000"; 
+// 1. YOUR NGROK URL (Copy this from your terminal where ngrok is running)
+// Ensure there is NO trailing slash
+const NGROK_URL = "https://aphanitic-foraminate-chanelle.ngrok-free.dev";
 
-const PROD_API_URL = "https://f-and-p-backend.onrender.com";
+// 2. OLD CONFIGS (Keep for reference)
+const LOCAL_IP = "http://192.168.0.16:4000"; 
+const PROD_URL = "https://f-and-p-admin-qojw.vercel.app";
 
-// Set this to FALSE to use your local server
-const USE_PROD_IN_DEV = false; 
+// 3. SET THIS TO TRUE TO USE NGROK
+// This is critical for testing M-Pesa and new Routes locally
+const USE_NGROK = true; 
 
-const BASE_URL = (__DEV__ && !USE_PROD_IN_DEV) ? DEV_API_URL : PROD_API_URL;
+const BASE_URL = USE_NGROK ? NGROK_URL : (__DEV__ ? LOCAL_IP : PROD_URL);
 
 export const Config = {
   SERVER_URL: BASE_URL,

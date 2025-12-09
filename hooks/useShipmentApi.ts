@@ -57,20 +57,34 @@ export const useShipmentApi = () => {
       return (await res.json()) as Shipment;
     },
 
-    // --- THE FIX IS HERE ---
-    // Updated to accept the 3rd argument: failureReason
     updateStatus: async (id: string, status: string, failureReason?: string) => {
       const body = { 
         status,
-        ...(failureReason && { failureReason }) // Include reason if it exists
+        ...(failureReason && { failureReason }) 
       };
 
-      console.log("📤 Sending Update Body:", JSON.stringify(body)); // <--- Debug Log
+      console.log("📤 Sending Update Body:", JSON.stringify(body));
 
       const res = await authenticatedFetch(`/shipments/${id}/secure`, {
         method: "PUT",
         body: JSON.stringify(body),
       });
+      return await res.json();
+    },
+
+    // --- NEW: INITIATE PAYMENT ---
+    initiatePayment: async (shipmentId: string, phoneNumber: string, amount: number) => {
+      console.log(`💸 Initiating Payment for ${shipmentId} on ${phoneNumber}`);
+      
+      const res = await authenticatedFetch("/drivers/initiate-payment", {
+        method: "POST",
+        body: JSON.stringify({
+          shipmentId,
+          phoneNumber,
+          amount
+        }),
+      });
+      // Returns { success: true, checkoutRequestId: "..." }
       return await res.json();
     },
 

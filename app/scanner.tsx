@@ -1,11 +1,11 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useState, useEffect } from 'react';
-import { View, Text, Alert, ActivityIndicator, AppState, BackHandler, TouchableOpacity } from 'react-native';
+import { View, Text, Alert, ActivityIndicator, AppState, BackHandler } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Button from "@/components/ui/Button"; // Assumed to be NativeWind ready or compatible
+import Button from "@/components/ui/Button"; 
 import { useShipmentApi } from '@/hooks/useShipmentApi';
 
 export default function ScannerScreen() {
@@ -29,10 +29,9 @@ export default function ScannerScreen() {
         } else {
             router.back();
         }
-    }, 100); 
+    }, 50); 
   };
 
-  // --- FIXED BACK HANDLER (Prevents Crash) ---
   useEffect(() => {
     if (!isFocused) return;
 
@@ -112,7 +111,8 @@ export default function ScannerScreen() {
       await updateStatus(shipmentId, nextStatus);
 
       if (nextStatus === 'Delivered') {
-        safeExit('/(tabs)/signature', { shipmentId, trackingNumber });
+        // Updated path: Now routing to root signature screen
+        safeExit('/signature', { shipmentId, trackingNumber });
       } else {
         Alert.alert(
             'Success', 
@@ -138,7 +138,7 @@ export default function ScannerScreen() {
         <CameraView
             onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
             barcodeScannerSettings={{ barcodeTypes: ["qr", "code128"] }}
-            className="absolute inset-0"
+            style={{ flex: 1 }} // REQUIRED FIX for Android Layout
         />
       )}
 
