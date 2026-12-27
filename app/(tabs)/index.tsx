@@ -1,240 +1,116 @@
-import { 
-  Text, View, FlatList, TouchableOpacity, StatusBar, 
-  ActivityIndicator, TextInput, ScrollView 
-} from 'react-native';
-import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { RefreshCw, Search, Package } from 'lucide-react-native';
-import { useFocusEffect } from 'expo-router';
-import { useUser } from '@clerk/clerk-expo';
-import * as Location from 'expo-location';
-import { io, Socket } from 'socket.io-client';
+import { useUser } from "@clerk/clerk-expo";
+import { useFocusEffect } from "expo-router";
+import { Package, Search } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, StatusBar, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { FilterChip } from "@/components/FilterChip";
+import { TaskItem } from "@/components/TaskItem";
+import Button from "@/components/ui/Button";
+import { useRealtime } from "@/hooks/useRealtime";
+import { useTasks, type Scope } from "@/hooks/useTasks";
+import { formatTime } from "@/lib/format";
 
-import { useShipmentApi } from '@/hooks/useShipmentApi';
-import { Config } from '@/constants/Config';
-import { Shipment } from '@/types';
-import { TaskItem } from '@/components/TaskItem';
-import { FilterChip } from '@/components/FilterChip';
+const Skeleton = () => (
+  <View accessibilityLabel="Loading jobs" className="p-4">
+    {[0, 1, 2, 3].map((i) => (
+      <View key={i} className="mb-3 h-32 rounded-2xl bg-slate-200" />
+    ))}
+  </View>
+);
 
 export default function Dashboard() {
-  const { getDriverTasks } = useShipmentApi(); 
   const { user } = useUser();
-
-  const [tasks, setTasks] = useState<Shipment[]>([]);
-  const [isLoading, setIsLoading] = useState(true); 
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [driverDbId, setDriverDbId] = useState<string | null>(null);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [dateFilter, setDateFilter] = useState<"Today" | "Week" | "All">("Today");
-
-  const socket = useRef<Socket | null>(null); 
-  const locationSubscription = useRef<Location.LocationSubscription | null>(null);
-  const tasksRef = useRef<Shipment[]>([]); 
-  const isFetching = useRef(false);
+  const [scope, setScope] = useState<Scope>("active");
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const list = useTasks(user?.id ?? null, scope, q);
+  const { refresh } = list;
 
   useEffect(() => {
-    tasksRef.current = tasks;
-  }, [tasks]);
+    const timer = setTimeout(() => setQ(text.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [text]);
 
-  const filteredTasks = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - 7);
+  useRealtime({ tasks_changed: () => void refresh(), connect: () => void refresh() });
 
-    const filtered = tasks.filter(task => {
-        const matchesStatus = statusFilter === "All" || task.status.toLowerCase() === statusFilter.toLowerCase();
-        
-        const q = searchQuery.toLowerCase();
-        const matchesSearch = 
-            task.trackingNumber.toLowerCase().includes(q) || 
-            (task.destination && task.destination.toLowerCase().includes(q)) ||
-            (task.receiverName && task.receiverName.toLowerCase().includes(q));
-
-        let matchesDate = true;
-        const dateToCheckStr = task.status === 'Delivered' ? task.updatedAt : task.createdAt;
-        
-        if (dateToCheckStr && dateFilter !== "All") {
-            const dateToCheck = new Date(dateToCheckStr);
-            if (dateFilter === "Today") {
-                matchesDate = dateToCheck >= startOfToday;
-            } else if (dateFilter === "Week") {
-                matchesDate = dateToCheck >= startOfWeek;
-            }
-        }
-
-        return matchesStatus && matchesSearch && matchesDate;
-    });
-
-    return filtered.sort((a, b) => {
-        const isADelivered = a.status.toLowerCase() === 'delivered';
-        const isBDelivered = b.status.toLowerCase() === 'delivered';
-        if (isADelivered === isBDelivered) return 0;
-        return isADelivered ? 1 : -1; 
-    });
-  }, [tasks, statusFilter, searchQuery, dateFilter]);
-
-  const fetchTasks = useCallback(async (showLoader = false) => {
-    if (isFetching.current) return;
-    isFetching.current = true;
-    if (showLoader) setIsLoading(true);
-    setError(null);
-    try {
-      const { tasks: fetchedTasks, driverId } = await getDriverTasks();
-      setTasks(fetchedTasks || []);
-      if (driverId) setDriverDbId(driverId);
-    } catch (err: any) {
-      console.log(`[Dashboard] Fetch error:`, err.message);
-      if (showLoader) setError("Could not load tasks.");
-    } finally {
-      setIsLoading(false);
-      isFetching.current = false;
-    }
-  }, [getDriverTasks]); 
-
+  // Refresh when coming back from a job; useTasks makes the first request itself
+  const focusedBefore = useRef(false);
+  const latestRefresh = useRef(refresh);
   useEffect(() => {
-    if (user) fetchTasks(true);
-  }, [user]); 
-
+    latestRefresh.current = refresh;
+  }, [refresh]);
   useFocusEffect(
     useCallback(() => {
-        if (user && !isLoading) fetchTasks(false);
-    }, [])
+      if (focusedBefore.current) void latestRefresh.current();
+      focusedBefore.current = true;
+    }, []),
   );
 
-  const onRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchTasks(false);
-    setIsRefreshing(false);
-  };
-
-  useEffect(() => {
-    if (!driverDbId) return; 
-    if (socket.current) return;
-
-    const initializeSocket = async () => {
-      try {
-        const newSocket = io(Config.SERVER_URL);
-        socket.current = newSocket;
-        newSocket.emit('joinDriverRoom', driverDbId);
-        
-        let { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') return;
-
-        const sub = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.High, timeInterval: 10000, distanceInterval: 10 },
-          (loc) => {
-            const activeShipment = tasksRef.current.find(t => t.status === 'In Transit'); 
-            newSocket.emit('driverLocationUpdate', {
-                driverId: driverDbId,
-                latitude: loc.coords.latitude,
-                longitude: loc.coords.longitude,
-                trackingNumber: activeShipment ? activeShipment.trackingNumber : null 
-            });
-          }
-        );
-        locationSubscription.current = sub;
-      } catch (err) { console.error(err); }
-    };
-    initializeSocket();
-    return () => {
-      locationSubscription.current?.remove();
-      socket.current?.disconnect();
-      socket.current = null;
-    };
-  }, [driverDbId]); 
-
+  const summary = !list.tasks ? "Loading…" : `${list.total} ${scope === "active" ? "to do" : "finished"}`;
   return (
-    <SafeAreaView className="flex-1 bg-slate-50">
+    <SafeAreaView className="flex-1 bg-slate-100" edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      
-      {/* Header */}
-      <View className="flex-row justify-between items-center px-6 pt-5 pb-3 bg-white">
-        <View>
-            <Text className="text-2xl font-bold text-slate-900">Hello, {user?.firstName || 'Driver'}</Text>
-            <Text className="text-sm text-slate-500 mt-1">
-                {isLoading 
-                    ? 'Syncing...' 
-                    : `You have ${filteredTasks.length} tasks ${dateFilter !== 'All' ? 'for ' + dateFilter.toLowerCase() : ''}`}
-            </Text>
+      <View className="border-b border-slate-300 bg-white px-4 pb-4 pt-3">
+        <View className="mb-3 flex-row items-end justify-between">
+          <Text accessibilityRole="header" className="text-2xl font-bold text-slate-950">My jobs</Text>
+          <Text className="text-base text-slate-700">{list.tasks || !list.error ? summary : ""}</Text>
         </View>
-        <TouchableOpacity onPress={() => fetchTasks(true)} className="p-2 bg-blue-50 rounded-lg">
-            <RefreshCw size={20} color="#2563eb" />
-        </TouchableOpacity>
+        <View accessibilityRole="tablist" className="mb-3 flex-row gap-2">
+          <FilterChip label="To do" active={scope === "active"} onPress={() => setScope("active")} />
+          <FilterChip label="Finished" active={scope === "done"} onPress={() => setScope("done")} />
+        </View>
+        <View className="h-12 flex-row items-center rounded-xl border border-slate-400 bg-white px-3">
+          <Search size={20} color="#475569" />
+          <TextInput
+            accessibilityLabel="Search jobs"
+            placeholder="Tracking number, name or address"
+            placeholderTextColor="#475569"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            maxLength={100}
+            className="ml-2 h-full flex-1 text-base text-slate-950"
+            value={text}
+            onChangeText={setText}
+          />
+        </View>
       </View>
 
-      {/* Filter Container */}
-      <View className="bg-white pb-4 border-b border-slate-100">
-        <View className="flex-row items-center bg-slate-100 mx-6 px-3 h-11 rounded-xl mb-3">
-            <Search size={20} color="#94a3b8" />
-            <TextInput 
-                placeholder="Search tracking ID..." 
-                placeholderTextColor="#94a3b8"
-                className="flex-1 ml-3 text-slate-900 h-full text-base"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-            />
+      {list.error && list.tasks && (
+        <View accessibilityLiveRegion="polite" className="border-b border-amber-400 bg-amber-100 px-4 py-3">
+          <Text className="text-sm font-semibold text-amber-950">
+            {list.savedAt ? `Showing jobs saved at ${formatTime(list.savedAt)}. ` : ""}
+            {list.error}
+          </Text>
         </View>
+      )}
 
-        <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false} 
-            className="px-6"
-            contentContainerStyle={{ paddingRight: 40 }}
-        >
-            <View className="flex-row mr-4 pr-4 border-r border-slate-200">
-                <FilterChip label="Today" active={dateFilter === "Today"} onPress={() => setDateFilter("Today")} />
-                <FilterChip label="Week" active={dateFilter === "Week"} onPress={() => setDateFilter("Week")} />
-                <FilterChip label="All" active={dateFilter === "All"} onPress={() => setDateFilter("All")} />
-            </View>
-
-            {[
-              { id: 'All', label: 'All' },
-              { id: 'Pending', label: 'To Pickup' },
-              { id: 'Collected', label: 'Collected' },
-              { id: 'Warehouse', label: 'In Warehouse' },
-              { id: 'In Transit', label: 'In Transit' },
-              { id: 'Delivered', label: 'Delivered' }
-            ].map(filter => (
-                 <FilterChip 
-                    key={filter.id}
-                    label={filter.label} 
-                    active={statusFilter === filter.id} 
-                    onPress={() => setStatusFilter(filter.id)} 
-                 />
-            ))}
-        </ScrollView>
-      </View>
-
-      {/* Main Content */}
-      {isLoading && !isRefreshing && tasks.length === 0 ? ( 
-        <View className="flex-1 justify-center items-center mt-20">
-             <ActivityIndicator size="large" color="#2563eb" />
-        </View>
-      ) : error ? (
-        <View className="flex-1 justify-center items-center mt-20 px-6">
-          <Text className="text-base text-red-500 text-center mb-4">{error}</Text>
-          <TouchableOpacity onPress={() => fetchTasks(true)} className="bg-blue-600 py-3 px-6 rounded-lg">
-            <Text className="text-white font-semibold">Retry</Text>
-          </TouchableOpacity>
+      {!list.tasks && !list.error ? (
+        <Skeleton />
+      ) : !list.tasks ? (
+        <View className="flex-1 justify-center px-6">
+          <Text className="mb-4 text-center text-base text-slate-900">{list.error}</Text>
+          <Button title="Try again" onPress={() => void list.refresh()} />
         </View>
       ) : (
         <FlatList
-          data={filteredTasks}
-          renderItem={({ item }) => <TaskItem item={item} />}
+          data={list.tasks}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16 }}
-          onRefresh={onRefresh}
-          refreshing={isRefreshing}
-          ListEmptyComponent={() => (
-            <View className="flex-1 justify-center items-center mt-20">
-              <Package size={48} color="#cbd5e1" />
-              <Text className="text-base text-slate-400 mt-3 font-semibold">No tasks found for {dateFilter.toLowerCase()}.</Text>
+          renderItem={({ item }) => <TaskItem item={item} />}
+          contentContainerStyle={{ padding: 16, flexGrow: 1 }}
+          onRefresh={() => void list.pullToRefresh()}
+          refreshing={list.refreshing}
+          onEndReached={() => void list.loadMore()}
+          onEndReachedThreshold={0.4}
+          keyboardShouldPersistTaps="handled"
+          ListFooterComponent={list.loadingMore ? <ActivityIndicator color="#1d4ed8" /> : null}
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center p-8">
+              <Package size={48} color="#475569" />
+              <Text className="mt-3 text-center text-lg font-bold text-slate-900">{q ? "No matching jobs" : scope === "active" ? "No jobs right now" : "No finished jobs yet"}</Text>
+              <Text className="mt-1 text-center text-base text-slate-700">{q ? "Check the spelling, or look in the other tab." : scope === "active" ? "New jobs appear here as soon as dispatch assigns them." : "Jobs move here once they are delivered or failed."}</Text>
             </View>
-          )}
+          }
         />
       )}
     </SafeAreaView>

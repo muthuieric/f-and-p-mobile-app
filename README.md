@@ -1,50 +1,22 @@
-# Welcome to your Expo app 👋
+# F&P Courier driver app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
-
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Expo 54 app for riders. The API and web console are in the `f-and-p-admin` repository.
 
 ```bash
-npm run reset-project
+npm install
+npx expo start        # EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY must be set in .env
+npx tsc --noEmit
+npm run lint
+node --test tests/    # Node 22.18 or newer
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Only accounts with the `driver` role can sign in. An admin sets it under Users in the web console. A driver already added there by email is linked at first sign-in, once they have verified that address.
 
-## Learn more
+## How it works
 
-To learn more about developing your project with Expo, look at the following resources:
+- `lib/flow.ts` decides the rider's next step: accept, scan to collect, warehouse, start delivery, hand over.
+- A job becomes Delivered only after a signature or the customer's 6-digit code is accepted (`app/signature.tsx`).
+- `hooks/useLocationReporting.ts` shares the position while the app is open. Without a signal, positions stay on the phone (`lib/locationQueue.ts`) and are sent later.
+- The active job list is saved on the phone, so addresses are readable offline. It is erased at sign-out.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Location permission text changed in `app.json`, so this version needs a new build, not only an over-the-air update.

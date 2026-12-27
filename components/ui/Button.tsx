@@ -28,26 +28,25 @@ export default function Button({
     const sizeStyles = {
       small: "px-4 py-2",
       medium: "px-6 py-3",
-      large: "px-6 py-4",
+      large: "h-14 px-6",
     };
 
     // Variant styles
     const variantStyles = {
-      // CHANGED: bg-black -> bg-blue-600
-      primary: disabled || loading ? "bg-blue-400" : "bg-blue-600",
-      secondary: "bg-gray-100 border border-gray-200",
+      primary: disabled || loading ? "bg-slate-500" : "bg-blue-700",
+      secondary: "bg-white border-2 border-slate-400",
       outline:
         disabled || loading
           ? "bg-white border-2 border-gray-200"
-          : "bg-white border-2 border-blue-600", // CHANGED: border-black -> border-blue-600
-      danger: "bg-red-500",
+          : "bg-white border-2 border-blue-700",
+      danger: disabled || loading ? "bg-slate-500" : "bg-red-700",
     };
 
     return `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]}`;
   };
 
   const getTextStyles = () => {
-    const baseStyles = "font-semibold";
+    const baseStyles = "font-bold";
 
     const sizeStyles = {
       small: "text-sm",
@@ -57,8 +56,8 @@ export default function Button({
 
     const variantStyles = {
       primary: "text-white",
-      secondary: "text-gray-700",
-      outline: disabled || loading ? "text-gray-400" : "text-blue-600", // CHANGED: text-black -> text-blue-600
+      secondary: "text-slate-900",
+      outline: disabled || loading ? "text-slate-600" : "text-blue-700",
       danger: "text-white",
     };
 
@@ -68,13 +67,15 @@ export default function Button({
   return (
     <TouchableOpacity
       className={getButtonStyles()}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled || loading), busy: loading }}
       disabled={disabled || loading}
       {...props}
     >
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === "primary" || variant === "danger" ? "#ffffff" : "#2563eb"}
+          color={variant === "primary" || variant === "danger" ? "#ffffff" : "#1d4ed8"}
         />
       ) : (
         <Text className={getTextStyles()}>{title}</Text>

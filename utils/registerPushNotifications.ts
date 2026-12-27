@@ -6,7 +6,8 @@ import { Platform } from 'react-native';
 // Configure how notifications look when app is open
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),
@@ -34,7 +35,6 @@ export async function registerForPushNotificationsAsync() {
     }
     
     if (finalStatus !== 'granted') {
-      console.log('Failed to get push token for push notification!');
       return;
     }
     
@@ -42,12 +42,9 @@ export async function registerForPushNotificationsAsync() {
     try {
       const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
       token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-      console.log("Expo Push Token:", token);
-    } catch (e) {
-      console.error("Error getting push token:", e);
+    } catch {
+      return undefined; // for example, no Google services on this phone
     }
-  } else {
-    console.log('Must use physical device for Push Notifications');
   }
 
   return token;
