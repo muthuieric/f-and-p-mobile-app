@@ -1,33 +1,26 @@
 import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors } from "@/constants/Colors";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TabLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.light.primary, 
-        tabBarInactiveTintColor: Colors.light.tabIconDefault,
-        tabBarStyle: {
-            paddingBottom: 5,
-            paddingTop: 5,
-            height: 60,
-        },
-        tabBarLabelStyle: {
-            fontSize: 12,
-            fontWeight: '600',
-            marginBottom: 5
-        }
+        tabBarActiveTintColor: "#1d4ed8", 
+        tabBarInactiveTintColor: "#475569",
+        tabBarStyle: { height: 64 + bottom, paddingTop: 4 },
+        tabBarLabelStyle: { fontSize: 13, fontWeight: "600" },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Dashboard",
+          title: "My jobs",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
+            <Ionicons name="cube" size={size} color={color} />
           ),
         }}
       />

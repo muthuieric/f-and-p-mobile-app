@@ -1,25 +1,14 @@
-import React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity } from "react-native";
 
-interface FilterChipProps {
-    label: string;
-    active: boolean;
-    onPress: () => void;
+export function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      className={`h-12 flex-1 items-center justify-center rounded-xl border ${active ? "border-blue-700 bg-blue-700" : "border-slate-300 bg-white"}`}
+    >
+      <Text className={`text-base font-bold ${active ? "text-white" : "text-slate-800"}`}>{label}</Text>
+    </TouchableOpacity>
+  );
 }
-
-export const FilterChip = ({ label, active, onPress }: FilterChipProps) => (
-  <TouchableOpacity 
-      onPress={onPress} 
-      className={`px-4 py-2 rounded-full mr-2 border ${
-          active 
-            ? 'bg-blue-50 border-blue-600' 
-            : 'bg-slate-100 border-slate-100'
-      }`}
-  >
-      <Text className={`text-xs font-bold ${
-          active ? 'text-blue-600' : 'text-slate-500'
-      }`}>
-          {label}
-      </Text>
-  </TouchableOpacity>
-);

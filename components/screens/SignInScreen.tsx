@@ -3,10 +3,9 @@ import { useSignIn, useSSO } from "@clerk/clerk-expo";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-  SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -15,24 +14,18 @@ import {
   Platform,
   Alert
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
+import { useWarmUpBrowser } from "@/hooks/useWarmUpBrowser";
 import Input from "@/components/ui/Input";
 import SocialButton from "@/components/ui/SocialButton";
 
-export const useWarmUpBrowser = () => {
-  useEffect(() => {
-    void WebBrowser.warmUpAsync();
-    return () => {
-      void WebBrowser.coolDownAsync();
-    };
-  }, []);
-};
 
 WebBrowser.maybeCompleteAuthSession();
 
 interface SignInFormData {
-  email?: string;
-  password?: string;
+  email: string;
+  password: string;
   code?: string;
 }
 
@@ -81,7 +74,6 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
       await handleSignInResponse(signInAttempt);
       
     } catch (err: any) {
-      console.error("Login Error:", err);
       const msg = err.errors?.[0]?.message || err.message || "Login failed";
       Alert.alert("Login Failed", msg);
       setError("root", { message: msg });
@@ -103,8 +95,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
 
       await handleSignInResponse(signInAttempt);
 
-    } catch (err: any) {
-      console.error("2FA Error:", err);
+    } catch {
       Alert.alert("Verification Failed", "Invalid code. Please try again.");
     } finally {
       setLoading(false);
@@ -112,6 +103,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
   };
 
   const handleSignInResponse = async (signInAttempt: any) => {
+    if (!isLoaded) return;
     if (signInAttempt.status === "complete") {
       await setActive({ session: signInAttempt.createdSessionId });
       // Router redirect is handled by _layout.tsx
@@ -133,7 +125,6 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
       }
     } 
     else {
-      console.error("Sign in status:", signInAttempt.status);
       Alert.alert("Authentication incomplete", `Status: ${signInAttempt.status}`);
     }
   };
@@ -155,7 +146,6 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
           setActive!({ session: createdSessionId });
         }
       } catch (err: any) {
-        console.error("Social sign in error:", err);
         if (err.code !== 'ERR_REQUEST_CANCELED') {
            Alert.alert("Social Login Error", err.message);
         }
@@ -163,7 +153,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
         setSocialLoading(false);
       }
     },
-    []
+    [startSSOFlow]
   );
 
   return (

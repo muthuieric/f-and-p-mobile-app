@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, SafeAreaView, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useSignIn } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -40,7 +41,6 @@ export default function ForgotPasswordScreen() {
       setStep("code");
       Alert.alert("Check your email", "We sent you a verification code.");
     } catch (err: any) {
-      console.error(JSON.stringify(err, null, 2));
       setError("email", { message: err.errors?.[0]?.message || "Failed to send code." });
     } finally {
       setLoading(false);

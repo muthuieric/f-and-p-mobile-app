@@ -1,111 +1,127 @@
-import React, { useRef, useState } from 'react';
-import { View, StyleSheet, Text, Alert, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import SignatureScreen, { SignatureViewRef } from 'react-native-signature-canvas';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { CheckCircle, ChevronLeft } from "lucide-react-native";
+import { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import SignatureScreen, { type SignatureViewRef } from "react-native-signature-canvas";
+import { FilterChip } from "@/components/FilterChip";
+import Button from "@/components/ui/Button";
+import { useShipmentApi } from "@/hooks/useShipmentApi";
+import { errorMessage } from "@/lib/http";
 
-import { useShipmentApi } from '@/hooks/useShipmentApi';
+const WEB_STYLE = `
+  .m-signature-pad { box-shadow: none; border: none; background-color: #ffffff; }
+  .m-signature-pad--body { border: 2px dashed #475569; border-radius: 16px; }
+  .m-signature-pad--footer { display: none; margin: 0; }
+  body, html { background-color: #ffffff; height: 100%; }
+`;
 
-export default function SignatureCaptureScreen() {
-  const { shipmentId, trackingNumber } = useLocalSearchParams<{ shipmentId: string, trackingNumber: string }>();
+/** Proof of delivery. The shipment becomes Delivered only when this succeeds. */
+export default function ProofScreen() {
+  const { shipmentId, trackingNumber } = useLocalSearchParams<{ shipmentId: string; trackingNumber: string }>();
   const router = useRouter();
-  
-  // Use Hook
-  const { uploadSignature } = useShipmentApi();
-  
-  const ref = useRef<SignatureViewRef>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const { submitSignature, submitCode } = useShipmentApi();
+  const pad = useRef<SignatureViewRef>(null);
+  const [method, setMethod] = useState<"signature" | "code">("signature");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
 
-  const handleOK = async (signature: string) => {
-    setIsLoading(true);
+  const submit = async (send: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
     try {
-      // API call handles Token and Headers
-      await uploadSignature(shipmentId, trackingNumber, signature);
-
-      Alert.alert(
-          "Delivery Complete!", 
-          `Proof of delivery for ${trackingNumber} recorded.`,
-          [{ text: "Back to Dashboard", onPress: () => router.replace('/(tabs)') }]
-      );
-
-    } catch (error: any) {
-      console.error("Upload error:", error);
-      Alert.alert("Upload Error", error.message || "An unknown error occurred.");
+      await send();
+      setDone(true);
+    } catch (e) {
+      // The signature stays on the pad, so the rider can simply try again
+      setError(errorMessage(e));
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
-  const handleClear = () => ref.current?.clearSignature();
-  const handleConfirm = () => ref.current?.readSignature();
-
-  const webStyle = `
-    .m-signature-pad { box-shadow: none; border: none; background-color: #f8fafc; } 
-    .m-signature-pad--body { border: 2px dashed #cbd5e1; border-radius: 16px; }
-    .m-signature-pad--footer { display: none; margin: 0px; }
-    body,html { background-color: #f8fafc; }
-  `;
+  if (done) {
+    return (
+      <SafeAreaView className="flex-1 bg-white">
+        <View className="flex-1 justify-center p-6">
+        <View accessibilityLiveRegion="polite" className="mb-8 items-center">
+          <CheckCircle size={72} color="#047857" />
+          <Text className="mt-4 text-2xl font-bold text-slate-950">Delivered</Text>
+          <Text className="mt-1 text-lg text-slate-700">{trackingNumber}</Text>
+        </View>
+        <Button title="Back to my jobs" onPress={() => router.dismissTo("/(tabs)")} />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Stack.Screen options={{ headerShown: false }} />
-      
-      <View style={styles.header}>
-        <Text style={styles.title}>Customer Signature</Text>
-        <Text style={styles.subtitle}>Please sign below to confirm receipt.</Text>
-        <View style={styles.tagContainer}>
-            <Ionicons name="cube-outline" size={16} color="#2563eb" />
-            <Text style={styles.trackingText}>{trackingNumber}</Text>
+    <SafeAreaView className="flex-1 bg-white">
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1">
+        <View className="flex-row items-center px-2 py-2">
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={busy} onPress={() => router.back()} className="h-12 w-12 items-center justify-center">
+            <ChevronLeft size={28} color="#0f172a" />
+          </TouchableOpacity>
+          <View className="flex-1">
+            <Text accessibilityRole="header" className="text-xl font-bold text-slate-950">Confirm delivery</Text>
+            <Text className="text-base text-slate-700">{trackingNumber}</Text>
+          </View>
         </View>
-      </View>
+        <View accessibilityRole="tablist" className="flex-row gap-2 px-4 pb-3">
+          <FilterChip label="Signature" active={method === "signature"} onPress={() => setMethod("signature")} />
+          <FilterChip label="Delivery code" active={method === "code"} onPress={() => setMethod("code")} />
+        </View>
 
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#2563eb" />
-          <Text style={styles.loadingText}>Uploading Proof of Delivery...</Text>
+        {/* Kept mounted, so switching tabs doesn't erase a signature */}
+        <View style={{ display: method === "signature" ? "flex" : "none" }} className="flex-1 px-4" pointerEvents={busy ? "none" : "auto"}>
+          <Text className="mb-2 text-base text-slate-800">Ask the person receiving the package to sign here.</Text>
+          <SignatureScreen
+            ref={pad}
+            onOK={(image) => void submit(() => submitSignature(shipmentId, image))}
+            onEmpty={() => setError("Ask the customer to sign first.")}
+            webStyle={WEB_STYLE}
+            backgroundColor="#ffffff"
+            imageType="image/png"
+          />
         </View>
-      ) : (
-        <>
-          <View style={styles.signatureBox}>
-            <SignatureScreen
-              ref={ref}
-              onOK={handleOK}
-              webStyle={webStyle}
-              backgroundColor="#f8fafc"
-              descriptionText="Sign above"
+        {method === "code" && (
+          <View className="flex-1 px-4 pt-4">
+            <Text className="mb-3 text-base text-slate-800">Enter the 6-digit code that the sender shared with the customer.</Text>
+            <TextInput
+              autoFocus
+              accessibilityLabel="Delivery code"
+              value={code}
+              onChangeText={(v) => setCode(v.replace(/\D/g, ""))}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              maxLength={6}
+              editable={!busy}
+              className="h-20 rounded-2xl border-2 border-slate-500 text-center text-4xl font-bold tracking-widest text-slate-950"
             />
           </View>
-          
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity onPress={handleClear} style={styles.clearButton}>
-                <Text style={styles.clearButtonText}>Clear</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity onPress={handleConfirm} style={styles.confirmButton}>
-                <Ionicons name="checkmark-circle" size={20} color="white" style={{ marginRight: 8 }} />
-                <Text style={styles.confirmButtonText}>Confirm Delivery</Text>
-            </TouchableOpacity>
+        )}
+
+        <View className="px-4 pb-4 pt-3">
+          {error && <Text accessibilityRole="alert" className="mb-3 text-center text-base font-semibold text-red-800">{error}</Text>}
+          <View className="flex-row gap-3">
+            {method === "signature" && (
+              <View className="flex-1">
+                <Button title="Clear" variant="secondary" disabled={busy} onPress={() => pad.current?.clearSignature()} />
+              </View>
+            )}
+            <View className="flex-[2]">
+              <Button
+                title="Confirm delivery"
+                loading={busy}
+                disabled={method === "code" && code.length !== 6}
+                onPress={() => (method === "signature" ? pad.current?.readSignature() : void submit(() => submitCode(shipmentId, code)))}
+              />
+            </View>
           </View>
-        </>
-      )}
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc' },
-  header: { padding: 24, backgroundColor: 'white', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: '#0f172a', marginBottom: 4 },
-  subtitle: { fontSize: 15, color: '#64748b', marginBottom: 12 },
-  tagContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#eff6ff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  trackingText: { color: '#2563eb', fontWeight: '600', marginLeft: 6, fontSize: 14 },
-  signatureBox: { flex: 1, margin: 20, borderRadius: 16, overflow: 'hidden' },
-  buttonContainer: { flexDirection: 'row', padding: 24, backgroundColor: 'white', borderTopWidth: 1, borderTopColor: '#f1f5f9', gap: 16 },
-  clearButton: { flex: 1, paddingVertical: 16, borderRadius: 14, borderWidth: 2, borderColor: '#e2e8f0', alignItems: 'center', justifyContent: 'center', backgroundColor: 'white' },
-  clearButtonText: { color: '#64748b', fontSize: 16, fontWeight: '700' },
-  confirmButton: { flex: 2, flexDirection: 'row', paddingVertical: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2563eb', shadowColor: "#2563eb", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 4 },
-  confirmButtonText: { color: 'white', fontSize: 16, fontWeight: '700' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  loadingText: { marginTop: 16, fontSize: 16, fontWeight: '600', color: '#64748b' },
-});

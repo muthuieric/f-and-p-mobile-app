@@ -1,104 +1,42 @@
 import { useAuth } from "@clerk/clerk-expo";
+import { randomUUID } from "expo-crypto";
+import { useMemo } from "react";
 import { Config } from "@/constants/Config";
-import { Shipment } from "@/types";
+import { createRequest } from "@/lib/http";
+import type { Fix } from "@/lib/locationQueue";
+import { clearTaskCache } from "@/lib/taskCache";
+import type { Shipment, ShipmentStatus, TaskPage } from "@/types";
 
-export const useShipmentApi = () => {
+export function useShipmentApi() {
   const { getToken, signOut } = useAuth();
 
-  const authenticatedFetch = async (endpoint: string, options: RequestInit = {}) => {
-    try {
-      const token = await getToken();
-      
-      if (!token) {
-        console.log("⚠️ [API] No token found, skipping fetch.");
-        return { ok: false, status: 401, json: async () => ({}) } as Response;
-      }
+  return useMemo(() => {
+    const request = createRequest({
+      baseUrl: Config.API_URL,
+      getToken: (fresh) => getToken({ skipCache: fresh }),
+      newId: randomUUID,
+      onSignedOut: () => void clearTaskCache().then(() => signOut()),
+    });
+    const safeToRepeat = { retry: true }; // the server treats a repeat as already done
 
-      const res = await fetch(`${Config.API_URL}${endpoint}`, {
-        ...options,
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-          ...options.headers,
-        },
-      });
-
-      if (res.status === 401) {
-        console.log("❌ [API] Session expired, signing out.");
-        await signOut();
-        return { ok: false, status: 401, json: async () => ({}) } as Response;
-      }
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || `Server Error: ${res.status}`);
-      }
-
-      return res;
-    } catch (error: any) {
-      console.error(`API Error [${endpoint}]:`, error);
-      throw error;
-    }
-  };
-
-  return {
-    getDriverTasks: async () => {
-      const res = await authenticatedFetch("/drivers");
-      if (!res.ok) return { tasks: [], driverId: null };
-      
-      const tasks = await res.json();
-      const driverId = res.headers.get("X-Driver-ID");
-      return { tasks: tasks as Shipment[], driverId };
-    },
-
-    getShipmentDetails: async (id: string) => {
-      const res = await authenticatedFetch(`/shipments/${id}`);
-      if (!res.ok) throw new Error("Could not fetch details");
-      return (await res.json()) as Shipment;
-    },
-
-    updateStatus: async (id: string, status: string, failureReason?: string) => {
-      const body = { 
-        status,
-        ...(failureReason && { failureReason }) 
-      };
-
-      console.log("📤 Sending Update Body:", JSON.stringify(body));
-
-      const res = await authenticatedFetch(`/shipments/${id}/secure`, {
-        method: "PUT",
-        body: JSON.stringify(body),
-      });
-      return await res.json();
-    },
-
-    // --- NEW: INITIATE PAYMENT ---
-    initiatePayment: async (shipmentId: string, phoneNumber: string, amount: number) => {
-      console.log(`💸 Initiating Payment for ${shipmentId} on ${phoneNumber}`);
-      
-      const res = await authenticatedFetch("/drivers/initiate-payment", {
-        method: "POST",
-        body: JSON.stringify({
-          shipmentId,
-          phoneNumber,
-          amount
-        }),
-      });
-      // Returns { success: true, checkoutRequestId: "..." }
-      return await res.json();
-    },
-
-    uploadSignature: async (id: string, trackingNumber: string, signatureBase64: string) => {
-      const cleanSignature = signatureBase64.replace("data:image/png;base64,", "");
-      
-      const res = await authenticatedFetch(`/shipments/${id}/signature`, {
-        method: "POST",
-        body: JSON.stringify({
-          signature: `data:image/png;base64,${cleanSignature}`,
-          trackingNumber,
-        }),
-      });
-      return await res.json();
-    }
-  };
-};
+    return {
+      getTasks: (scope: "active" | "done", q = "", cursor?: string | null) => {
+        const query = Object.entries({ scope, q, cursor, limit: 25 })
+          .filter(([, v]) => v)
+          .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+          .join("&");
+        return request<TaskPage>(`/drivers/tasks?${query}`);
+      },
+      getShipment: (id: string) => request<Shipment>(`/shipments/${id}`),
+      accept: (id: string) => request<Shipment>(`/shipments/${id}/accept`, { method: "POST", body: {}, ...safeToRepeat }),
+      updateStatus: (id: string, status: ShipmentStatus, failureReason?: string) =>
+        request<Shipment>(`/shipments/${id}/secure`, { method: "PUT", body: { status, failureReason }, ...safeToRepeat }),
+      submitSignature: (id: string, signature: string) =>
+        request<Shipment>(`/shipments/${id}/signature`, { method: "POST", body: { signature }, timeoutMs: 60_000, ...safeToRepeat }),
+      submitCode: (id: string, code: string) => request<Shipment>(`/shipments/${id}/verify-code`, { method: "POST", body: { code } }),
+      requestPayment: (shipmentId: string, phoneNumber: string) =>
+        request<{ checkoutRequestId: string; amount: number }>("/drivers/initiate-payment", { method: "POST", body: { shipmentId, phoneNumber } }),
+      sendLocations: (points: Fix[]) => request("/locations/batch", { method: "POST", body: { points } }),
+    };
+  }, [getToken, signOut]);
+}

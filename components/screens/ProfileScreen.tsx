@@ -1,11 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth, useUser } from "@clerk/clerk-expo";
-import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
   Image,
+  Linking,
   Text,
   TouchableOpacity,
   View,
@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { clearTaskCache } from "@/lib/taskCache";
 
 interface ProfileFormData {
   firstName: string;
@@ -25,7 +26,6 @@ interface ProfileFormData {
 export default function ProfileScreen() {
   const { signOut } = useAuth();
   const { user, isLoaded } = useUser();
-  const router = useRouter();
 
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -53,9 +53,10 @@ export default function ProfileScreen() {
         style: "destructive",
         onPress: async () => {
           try {
+            await clearTaskCache();
             await signOut();
-          } catch (error) {
-            console.error("Sign out error:", error);
+          } catch {
+            Alert.alert("Couldn't sign out", "Check your connection and try again.");
           }
         },
       },
@@ -73,8 +74,7 @@ export default function ProfileScreen() {
       });
       setEditMode(false);
       Alert.alert("Success", "Profile updated successfully!");
-    } catch (error: any) {
-      console.error("Update profile error:", error);
+    } catch {
       Alert.alert("Error", "Failed to update profile. Please try again.");
     } finally {
       setLoading(false);
@@ -250,7 +250,7 @@ export default function ProfileScreen() {
 
                 {/* Settings Actions */}
                 <View className="bg-white rounded-2xl p-2 mb-6 shadow-sm shadow-slate-200">
-                    <TouchableOpacity className="flex-row items-center justify-between p-4 border-b border-slate-50">
+                    <TouchableOpacity accessibilityRole="button" onPress={() => void Linking.openSettings()} className="flex-row items-center justify-between p-4 border-b border-slate-50">
                         <View className="flex-row items-center">
                             <View className="w-8 h-8 bg-blue-50 rounded-lg items-center justify-center mr-3">
                                 <Ionicons name="notifications" size={18} color="#2563eb" />
@@ -260,17 +260,17 @@ export default function ProfileScreen() {
                         <Ionicons name="chevron-forward" size={20} color="#cbd5e1" />
                     </TouchableOpacity>
 
-                    <TouchableOpacity className="flex-row items-center justify-between p-4 border-b border-slate-50">
+                    <TouchableOpacity accessibilityRole="button" onPress={() => void Linking.openSettings()} className="flex-row items-center justify-between p-4 border-b border-slate-50">
                         <View className="flex-row items-center">
                             <View className="w-8 h-8 bg-blue-50 rounded-lg items-center justify-center mr-3">
                                 <Ionicons name="shield" size={18} color="#2563eb" />
                             </View>
-                            <Text className="text-slate-700 font-semibold text-base">Privacy & Security</Text>
+                            <Text className="text-slate-700 font-semibold text-base">Camera and location access</Text>
                         </View>
                         <Ionicons name="chevron-forward" size={20} color="#cbd5e1" />
                     </TouchableOpacity>
 
-                    <TouchableOpacity className="flex-row items-center justify-between p-4">
+                    <TouchableOpacity accessibilityRole="button" onPress={() => void Linking.openURL("mailto:support@fp-courier.com").catch(() => Alert.alert("No email app", "Write to support@fp-courier.com"))} className="flex-row items-center justify-between p-4">
                         <View className="flex-row items-center">
                             <View className="w-8 h-8 bg-blue-50 rounded-lg items-center justify-center mr-3">
                                 <Ionicons name="headset" size={18} color="#2563eb" />

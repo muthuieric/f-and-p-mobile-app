@@ -1,5 +1,4 @@
 import { View, ActivityIndicator } from 'react-native';
-import { Redirect } from 'expo-router';
 
 // This file exists purely to catch the "oauth-native-callback" route
 // so that Expo Router doesn't try to match it to the /[id] dynamic route.

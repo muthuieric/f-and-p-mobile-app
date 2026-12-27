@@ -3,28 +3,20 @@ import { useSignUp, useSSO } from "@clerk/clerk-expo";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-  SafeAreaView,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
+import { useWarmUpBrowser } from "@/hooks/useWarmUpBrowser";
 import Input from "@/components/ui/Input";
 import SocialButton from "@/components/ui/SocialButton";
 
-// Browser optimization hook
-export const useWarmUpBrowser = () => {
-  useEffect(() => {
-    void WebBrowser.warmUpAsync();
-    return () => {
-      void WebBrowser.coolDownAsync();
-    };
-  }, []);
-};
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -80,7 +72,6 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
       await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
       setPendingVerification(true);
     } catch (err: any) {
-      console.error("Sign up error:", JSON.stringify(err, null, 2));
       setError("root", {
         message: err.errors?.[0]?.message || "Something went wrong",
       });
@@ -103,7 +94,6 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
         router.replace("/(tabs)");
       }
     } catch (err: any) {
-      console.error("Verification error:", JSON.stringify(err, null, 2));
       setError("root", {
         message: err.errors?.[0]?.message || "Invalid verification code",
       });
@@ -125,8 +115,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
           setActive!({ session: createdSessionId });
           router.replace("/(tabs)");
         }
-      } catch (err: any) {
-        console.error("Social sign up error:", JSON.stringify(err, null, 2));
+      } catch {
         setError("root", {
           message: "Social sign up failed. Please try again.",
         });
@@ -134,7 +123,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
         setSocialLoading(false);
       }
     },
-    []
+    [router, setError, startSSOFlow]
   );
 
   if (pendingVerification) {
@@ -149,7 +138,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
               Check Your Email
             </Text>
             <Text className="text-gray-600 text-center mb-8">
-              We've sent a verification code to your email address.
+              We&apos;ve sent a verification code to your email address.
             </Text>
           </View>
 
