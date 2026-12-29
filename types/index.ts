@@ -28,7 +28,8 @@ export interface Shipment {
   mpesaReceipt: string | null;
 
   failureReason: string | null;
-  podMethod: "signature" | "otp" | null;
+  podMethod: "signature" | "otp" | "photo" | null;
+  receivedBy?: string | null;
 
   acceptedAt: string | null;
   arrivedAt: string | null;

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { JOB_STEPS, mustCollect, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
+import { nearestFirst } from "../lib/route.ts";
 import { ApiError, createRequest, errorMessage } from "../lib/http.ts";
 import { createLocationQueue, worthSending } from "../lib/locationQueue.ts";
 import { createOutbox, summarize, verdict, withOutbox } from "../lib/outbox.ts";
@@ -168,6 +169,22 @@ describe("delivery flow", () => {
   });
 });
 
+describe("order of stops", () => {
+  const job = (id, status, pickup, dest) => ({ id, status, pickupLat: pickup ?? null, pickupLng: pickup == null ? null : 36.8, destLat: dest ?? null, destLng: dest == null ? null : 36.8 });
+  const ids = (jobs) => jobs.map((j) => j.id).join("");
+  const here = { latitude: -1.3, longitude: 36.8 };
+  it("goes to the closest next stop each time", () => {
+    // c is a pickup, so its far-away destination doesn't matter yet
+    const jobs = [job("a", "In Transit", -1.3, -1.2), job("b", "In Transit", null, -1.29), job("c", "Pending", -1.25, -1.0)];
+    assert.equal(ids(nearestFirst(jobs, here)), "bca");
+    assert.equal(ids(jobs), "abc"); // the original list is left alone
+  });
+  it("puts jobs that aren't on the map last, in their own order", () => {
+    assert.equal(ids(nearestFirst([job("x", "Pending"), job("a", "Collected", null, -1.2), job("y", "Pending")], here)), "axy");
+    assert.deepEqual(nearestFirst([], here), []);
+  });
+});
+
 describe("sign-out", () => {
   it("removes this phone's alerts once, and carries on without a signal", async () => {
     const removed = [];
@@ -303,6 +320,15 @@ describe("outbox", () => {
     box.stop();
     await box.flush();
     assert.equal(p.disk.size, 1);
+  });
+
+  it("saves a delivery photo with the name of who took it", async () => {
+    const p = phone();
+    p.reply = async () => { throw offline(); };
+    const box = p.start();
+    await box.perform(A, { kind: "photo", photo: "jpg", receivedBy: "Guard" });
+    const shown = withOutbox({ id: "a", status: "In Transit", updatedAt: "2026-01-01T00:00:00Z" }, box.getState());
+    assert.deepEqual([shown.status, shown.podMethod, shown.receivedBy], ["Delivered", "photo", "Guard"]);
   });
 
   it("sorts failures into offline, later and refused", () => {

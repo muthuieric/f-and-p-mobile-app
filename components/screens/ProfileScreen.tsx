@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth, useUser } from "@clerk/clerk-expo";
+import Constants from "expo-constants";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -291,7 +292,7 @@ export default function ProfileScreen() {
                 <View className="mb-8">
                     <Button title="Sign Out" variant="outline" onPress={handleSignOut} />
                     <Text className="text-center text-stone-400 text-xs mt-4">
-                        Version 1.0.0 • F & P Inc.
+                        Version {Constants.expoConfig?.version} • F & P Inc.
                     </Text>
                 </View>
             </View>

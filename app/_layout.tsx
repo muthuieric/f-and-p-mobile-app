@@ -10,11 +10,13 @@ import { resourceCache } from "@clerk/clerk-expo/resource-cache";
 import { useJobAlerts } from "@/hooks/useJobAlerts";
 import { useLocationReporting } from "@/hooks/useLocationReporting";
 import { OutboxProvider } from "@/hooks/useOutbox";
+import { reportError, startErrorAlerts } from "@/lib/errorAlerts";
 import { clearTaskCache } from "@/lib/taskCache";
 import { tokenCache } from "@/utils/cache";
 
 // The splash stays up until the headline font is ready, so text doesn't jump
 void SplashScreen.preventAutoHideAsync();
+startErrorAlerts();
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -23,7 +25,8 @@ if (!publishableKey) {
 }
 
 /** Shown by Expo Router if a screen crashes, instead of closing the app. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error), [error]);
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12 }}>

@@ -15,13 +15,19 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 ## How it works
 
 - `lib/flow.ts` decides the rider's next step: accept, scan to collect, warehouse, start delivery, hand over.
-- A job becomes Delivered only after a signature or the customer's 6-digit code is accepted (`app/signature.tsx`).
-- `hooks/useLocationReporting.ts` shares the position while the app is open. Without a signal, positions stay on the phone (`lib/locationQueue.ts`) and are sent later.
-- `lib/outbox.ts` saves every accept, scan, problem report and signature on the phone before sending it. Without a signal they wait, survive a restart, and are sent in order with the time they really happened. If the server refuses one, the rider is told and chooses what to do. Delivery codes and M-Pesa prompts still need a signal.
+- A job becomes Delivered only after a signature, the customer's 6-digit code, or a photo with the name of the person who took the package (`app/signature.tsx`).
+- `hooks/useLocationReporting.ts` shares the position while the app is open and, during an accepted job, with the phone locked. Android shows a notice while it does. Without a signal, positions stay on the phone (`lib/locationQueue.ts`) and are sent later.
+- `lib/outbox.ts` saves every accept, scan, problem report, signature and photo on the phone before sending it. Without a signal they wait, survive a restart, and are sent in order with the time they really happened. If the server refuses one, the rider is told and chooses what to do. Delivery codes and M-Pesa prompts still need a signal.
 - Unsent work stays on the phone at sign-out, for the same rider only.
 - `hooks/useJobAlerts.ts` registers the phone for alerts about new, changed and removed jobs. The API sends them, and tapping one opens the job.
 - A label that won't scan can be typed in instead. The number still has to match the job.
 - The active job list is saved on the phone, so addresses are readable offline. It is erased at sign-out.
+
+## Before you publish to the stores
+
+- Version 1.1.0 has new native parts. Increase `version` in `app.json` whenever that happens: updates over the air only reach builds with the same version.
+- Google Play asks why the app uses a location foreground service. Answer: live delivery tracking, started by the rider, during an accepted job only. Apple may ask the same.
+- For crash reports, set `EXPO_PUBLIC_SENTRY_DSN` in EAS. Without it, nothing is sent.
 
 ## Before job alerts work on Android
 

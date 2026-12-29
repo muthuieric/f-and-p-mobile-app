@@ -1,8 +1,9 @@
 import { useUser } from "@clerk/clerk-expo";
+import * as Location from "expo-location";
 import { useFocusEffect } from "expo-router";
-import { Package, Search } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, StatusBar, Text, TextInput, View } from "react-native";
+import { Package, Route, Search } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, StatusBar, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FilterChip } from "@/components/FilterChip";
 import { OutboxNotice } from "@/components/OutboxNotice";
@@ -11,8 +12,11 @@ import Button from "@/components/ui/Button";
 import { useOutbox } from "@/hooks/useOutbox";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useTasks, type Scope } from "@/hooks/useTasks";
+import { setDuty } from "@/lib/duty";
+import { isDone } from "@/lib/flow";
 import { formatTime } from "@/lib/format";
 import { withOutbox } from "@/lib/outbox";
+import { nearestFirst, nextPoint } from "@/lib/route";
 
 const Skeleton = () => (
   <View accessibilityLabel="Loading jobs" className="flex-1 bg-ground p-4">
@@ -55,6 +59,30 @@ export default function Dashboard() {
       focusedBefore.current = true;
     }, []),
   );
+
+  const jobs = useMemo(() => list.tasks?.map((t) => withOutbox(t, state)) ?? null, [list.tasks, state]);
+  const everything = scope === "active" && !q;
+  useEffect(() => {
+    if (jobs && everything) setDuty(jobs.some((j) => j.acceptedAt !== null && !isDone(j.status)));
+  }, [jobs, everything]);
+
+  // Where the rider was when they asked for an order. Null means newest first.
+  const [from, setFrom] = useState<{ latitude: number; longitude: number } | null>(null);
+  const planned = from !== null && everything;
+  const shown = useMemo(() => (jobs && planned && from ? nearestFirst(jobs, from) : jobs), [jobs, planned, from]);
+  // Plan from where the rider is now, each time the jobs change
+  useEffect(() => {
+    if (!planned) return;
+    void Location.getLastKnownPositionAsync().then((here) => here && setFrom((f) => f && here.coords)).catch(() => undefined);
+  }, [list.tasks, planned]);
+  const canPlan = everything && (jobs?.filter((j) => nextPoint(j)).length ?? 0) > 1;
+  const togglePlan = async () => {
+    if (from) return setFrom(null);
+    const here = await Location.getLastKnownPositionAsync().catch(() => null);
+    const now = here ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
+    if (now) setFrom(now.coords);
+    else Alert.alert("Your location isn't known yet", "Turn location on, wait a moment, and try again.");
+  };
 
   const summary = !list.tasks ? "Loading…" : `${list.total} ${scope === "active" ? "to do" : "finished"}`;
   return (
@@ -104,11 +132,21 @@ export default function Dashboard() {
         </View>
       ) : (
         <FlatList
-          data={list.tasks}
+          data={shown}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <TaskItem item={withOutbox(item, state)} unsent={state.entries.some((e) => e.shipmentId === item.id)} />}
+          renderItem={({ item, index }) => <TaskItem item={item} stop={planned && nextPoint(item) ? index + 1 : undefined} unsent={state.entries.some((e) => e.shipmentId === item.id)} />}
           extraData={state}
-          ListHeaderComponent={<OutboxNotice />}
+          ListHeaderComponent={
+            <>
+              <OutboxNotice />
+              {canPlan && (
+                <TouchableOpacity accessibilityRole="switch" accessibilityState={{ checked: planned }} onPress={() => void togglePlan()} className={`mb-3 h-12 flex-row items-center justify-center rounded-xl border-2 border-ink ${planned ? "bg-brand" : "bg-white"}`}>
+                  <Route size={20} color="#14110f" />
+                  <Text className="ml-2 text-base font-bold text-ink">{planned ? "Nearest stop first" : "Sort by nearest stop"}</Text>
+                </TouchableOpacity>
+              )}
+            </>
+          }
           className="bg-ground"
           contentContainerStyle={{ padding: 16, flexGrow: 1 }}
           onRefresh={() => {

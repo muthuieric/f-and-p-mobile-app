@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View
 import { SafeAreaView } from "react-native-safe-area-context";
 import SignatureScreen, { type SignatureViewRef } from "react-native-signature-canvas";
 import { FilterChip } from "@/components/FilterChip";
+import { PhotoProof } from "@/components/PhotoProof";
 import Button from "@/components/ui/Button";
 import { OutboxNotice } from "@/components/OutboxNotice";
 import { useOutbox } from "@/hooks/useOutbox";
@@ -26,8 +27,10 @@ export default function ProofScreen() {
   const { submitCode } = useShipmentApi();
   const { outbox } = useOutbox();
   const pad = useRef<SignatureViewRef>(null);
-  const [method, setMethod] = useState<"signature" | "code">("signature");
+  const [method, setMethod] = useState<"signature" | "code" | "photo">("signature");
   const [code, setCode] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [receivedBy, setReceivedBy] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Outcome | null>(null);
@@ -48,6 +51,9 @@ export default function ProofScreen() {
   const sign = (signature: string) => {
     if (outbox) void submit(() => outbox.perform({ id: shipmentId, trackingNumber }, { kind: "signature", signature }));
   };
+  const sendPhoto = () => {
+    if (outbox && photo) void submit(() => outbox.perform({ id: shipmentId, trackingNumber }, { kind: "photo", photo, receivedBy: receivedBy.trim() }));
+  };
   const checkCode = () =>
     submit(async () => {
       try {
@@ -56,7 +62,7 @@ export default function ProofScreen() {
         await submitCode(shipmentId, code);
         return "sent";
       } catch (e) {
-        if (e instanceof ApiError && e.code === "NETWORK") throw new ApiError("A code can't be checked without a signal. Ask for a signature instead: it is saved on this phone.", 0, "NETWORK");
+        if (e instanceof ApiError && e.code === "NETWORK") throw new ApiError("A code can't be checked without a signal. Ask for a signature or take a photo instead: it is saved on this phone.", 0, "NETWORK");
         throw e;
       }
     });
@@ -67,7 +73,7 @@ export default function ProofScreen() {
         <View className="flex-1 justify-center p-6">
         <View accessibilityLiveRegion="polite" className="mb-8 items-center">
           {done === "sent" ? <CheckCircle size={72} color="#047857" /> : <CloudOff size={72} color="#92400e" />}
-          <Text className="mt-4 font-display text-5xl text-ink">{done === "sent" ? "Delivered" : "Signature saved"}</Text>
+          <Text className="mt-4 text-center font-display text-5xl text-ink">{done === "sent" ? "Delivered" : "Saved on this phone"}</Text>
           <Text className="mt-1 text-lg text-stone-700">{trackingNumber}</Text>
         </View>
         <OutboxNotice shipmentId={shipmentId} />
@@ -91,7 +97,8 @@ export default function ProofScreen() {
         </View>
         <View accessibilityRole="tablist" className="flex-row gap-2 px-4 pb-3">
           <FilterChip label="Signature" active={method === "signature"} onPress={() => setMethod("signature")} />
-          <FilterChip label="Delivery code" active={method === "code"} onPress={() => setMethod("code")} />
+          <FilterChip label="Code" active={method === "code"} onPress={() => setMethod("code")} />
+          <FilterChip label="Photo" active={method === "photo"} onPress={() => setMethod("photo")} />
         </View>
 
         {/* Kept mounted, so switching tabs doesn't erase a signature */}
@@ -123,6 +130,8 @@ export default function ProofScreen() {
           </View>
         )}
 
+        {method === "photo" && <PhotoProof photo={photo} receivedBy={receivedBy} busy={busy} onPhoto={setPhoto} onReceivedBy={setReceivedBy} />}
+
         <View className="px-4 pb-4 pt-3">
           {error && <Text accessibilityRole="alert" className="mb-3 text-center text-base font-semibold text-red-800">{error}</Text>}
           <View className="flex-row gap-3">
@@ -135,8 +144,12 @@ export default function ProofScreen() {
               <Button
                 title="Confirm delivery"
                 loading={busy}
-                disabled={method === "code" && code.length !== 6}
-                onPress={() => (method === "signature" ? pad.current?.readSignature() : void checkCode())}
+                disabled={(method === "code" && code.length !== 6) || (method === "photo" && (!photo || !receivedBy.trim()))}
+                onPress={() => {
+                  if (method === "signature") pad.current?.readSignature();
+                  else if (method === "photo") sendPhoto();
+                  else void checkCode();
+                }}
               />
             </View>
           </View>

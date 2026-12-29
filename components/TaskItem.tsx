@@ -22,14 +22,17 @@ function Point({ place, person, next, last }: { place: string; person: string; n
   );
 }
 
-export function TaskItem({ item, unsent }: { item: Shipment; unsent: boolean }) {
+export function TaskItem({ item, unsent, stop }: { item: Shipment; unsent: boolean; stop?: number }) {
   const pickingUp = item.status === "Pending";
   const collect = mustCollect(item) && item.amountDue != null;
   return (
     <Link href={{ pathname: "/(tabs)/[id]", params: { id: item.id } }} asChild>
       <TouchableOpacity accessibilityRole="button" className="mb-3 rounded-3xl bg-white p-5">
         <View className="mb-4 flex-row items-center justify-between">
-          <StatusBadge status={item.status} />
+          <View className="flex-row items-center gap-2">
+            {stop != null && <Text className="rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">Stop {stop}</Text>}
+            <StatusBadge status={item.status} />
+          </View>
           <Text className="text-sm text-stone-600">{formatTime(item.deliveredAt ?? item.updatedAt)}</Text>
         </View>
         <Point place={item.pickupAddress ?? "Pickup address not given"} person={item.senderName ?? item.sender} next={pickingUp} />

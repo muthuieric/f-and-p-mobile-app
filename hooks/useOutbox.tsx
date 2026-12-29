@@ -21,6 +21,7 @@ export function OutboxProvider({ userId, children }: { userId: string | null; ch
       const once = { key: id, at };
       if (action.kind === "accept") return api.accept(shipmentId, once);
       if (action.kind === "signature") return api.submitSignature(shipmentId, action.signature, once);
+      if (action.kind === "photo") return api.submitPhoto(shipmentId, action.photo, action.receivedBy, once);
       return api.updateStatus(shipmentId, action.status, action.failureReason, once);
     };
     return createOutbox({ send, storage: outboxStorage(userId), newId: randomUUID });

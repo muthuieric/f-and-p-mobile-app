@@ -5,7 +5,8 @@ import { ApiError } from "./http.ts";
 export type Action =
   | { kind: "accept" }
   | { kind: "status"; status: "Collected" | "Warehouse" | "In Transit" | "Failed"; failureReason?: string }
-  | { kind: "signature"; signature: string };
+  | { kind: "signature"; signature: string }
+  | { kind: "photo"; photo: string; receivedBy: string };
 
 export interface Entry {
   id: string; // also the Idempotency-Key, so sending twice does it once
@@ -191,6 +192,8 @@ const applyAction = (s: Shipment, { action, at }: Entry): Shipment => {
       return { ...s, status: action.status, acceptedAt: s.acceptedAt ?? at, failureReason: action.failureReason ?? null };
     case "signature":
       return { ...s, status: "Delivered", podMethod: "signature", deliveredAt: at };
+    case "photo":
+      return { ...s, status: "Delivered", podMethod: "photo", receivedBy: action.receivedBy, deliveredAt: at };
   }
 };
 

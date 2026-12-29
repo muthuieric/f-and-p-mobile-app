@@ -30,7 +30,7 @@ export function useShipmentApi() {
 
     return {
       getTasks: (scope: "active" | "done", q = "", cursor?: string | null) => {
-        const query = Object.entries({ scope, q, cursor, limit: 25 })
+        const query = Object.entries({ scope, q, cursor, limit: scope === "active" ? 100 : 25 })
           .filter(([, v]) => v)
           .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
           .join("&");
@@ -42,6 +42,8 @@ export function useShipmentApi() {
         request<Shipment>(`/shipments/${id}/secure`, { method: "PUT", body: { status, failureReason, occurredAt: at }, idempotencyKey: key, ...safeToRepeat }),
       submitSignature: (id: string, signature: string, { key, at }: Once) =>
         request<Shipment>(`/shipments/${id}/signature`, { method: "POST", body: { signature, occurredAt: at }, idempotencyKey: key, timeoutMs: 60_000, ...safeToRepeat }),
+      submitPhoto: (id: string, photo: string, receivedBy: string, { key, at }: Once) =>
+        request<Shipment>(`/shipments/${id}/photo`, { method: "POST", body: { photo, receivedBy, occurredAt: at }, idempotencyKey: key, timeoutMs: 60_000, ...safeToRepeat }),
       submitCode: (id: string, code: string) => request<Shipment>(`/shipments/${id}/verify-code`, { method: "POST", body: { code } }),
       requestPayment: (shipmentId: string, phoneNumber: string) =>
         request<{ checkoutRequestId: string; amount: number }>("/drivers/initiate-payment", { method: "POST", body: { shipmentId, phoneNumber } }),

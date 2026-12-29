@@ -201,7 +201,7 @@ function TaskDetail({ id }: { id: string }) {
         {task.status === "Delivered" && (
           <Text className="mb-4 rounded-2xl border border-emerald-700 bg-emerald-50 p-4 text-base font-semibold text-emerald-950">
             Delivered {formatTime(task.deliveredAt)}
-            {task.podMethod ? `, confirmed by ${task.podMethod === "otp" ? "delivery code" : "signature"}` : ""}
+            {task.podMethod === "photo" ? `, left with ${task.receivedBy ?? "somebody"}` : task.podMethod ? `, confirmed by ${task.podMethod === "otp" ? "delivery code" : "signature"}` : ""}
           </Text>
         )}
         {task.status === "In Transit" && task.arrivedAt && (
