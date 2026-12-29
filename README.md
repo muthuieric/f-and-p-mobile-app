@@ -24,6 +24,10 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 - `lib/due.ts` works out what to collect. When a shop asked for its money, the package can't be handed over until M-Pesa confirms it. That needs a signal.
 - The active job list is saved on the phone, so addresses are readable offline. It is erased at sign-out.
 
+## Packages
+
+`vendor/` holds three small stand-ins, because Expo 54 still asks for older versions with known security problems. `tar` and `image-size` pass the work on to the fixed versions and are used only while building. `decode-uri-component` replaces a slow decoder for links. `overrides` in `package.json` points to them. After an Expo upgrade, try removing them: `npm audit` should stay at 0.
+
 ## Before you publish to the stores
 
 - Release this version together with the API. The API no longer accepts version 1.0's way of finishing a delivery, unless `ALLOW_OLD_DRIVER_APP=true` is set there.

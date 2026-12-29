@@ -1,0 +1,7 @@
+{
+  "name": "tar",
+  "version": "8.2.3",
+  "description": "Lets Expo's tools, written for tar 7, use the patched tar 8",
+  "main": "index.js",
+  "license": "MIT"
+}

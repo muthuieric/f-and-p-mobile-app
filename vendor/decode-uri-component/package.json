@@ -1,0 +1,7 @@
+{
+  "name": "decode-uri-component",
+  "version": "0.5.1",
+  "description": "Local replacement: the versions that query-string 7 can load take very long on malformed links",
+  "main": "index.js",
+  "license": "MIT"
+}
