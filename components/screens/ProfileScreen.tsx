@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth, useUser } from "@clerk/clerk-expo";
+import Constants from "expo-constants";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -16,6 +17,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { useOutbox } from "@/hooks/useOutbox";
+import { useShipmentApi } from "@/hooks/useShipmentApi";
+import { forgetPushToken } from "@/lib/pushToken";
 import { clearTaskCache } from "@/lib/taskCache";
 
 interface ProfileFormData {
@@ -25,6 +29,8 @@ interface ProfileFormData {
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
+  const { removePushToken } = useShipmentApi();
+  const unsent = useOutbox().state.entries.length;
   const { user, isLoaded } = useUser();
 
   const [editMode, setEditMode] = useState(false);
@@ -43,7 +49,7 @@ export default function ProfileScreen() {
   });
 
   const handleSignOut = () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+    Alert.alert("Sign Out", unsent ? "Some of your work hasn't been sent yet. It stays on this phone, and is sent only when you sign in here again." : "Are you sure you want to sign out?", [
       {
         text: "Cancel",
         style: "cancel",
@@ -53,6 +59,7 @@ export default function ProfileScreen() {
         style: "destructive",
         onPress: async () => {
           try {
+            await forgetPushToken(removePushToken); // needs the session, so it comes first
             await clearTaskCache();
             await signOut();
           } catch {
@@ -285,7 +292,7 @@ export default function ProfileScreen() {
                 <View className="mb-8">
                     <Button title="Sign Out" variant="outline" onPress={handleSignOut} />
                     <Text className="text-center text-stone-400 text-xs mt-4">
-                        Version 1.0.0 • F & P Inc.
+                        Version {Constants.expoConfig?.version} • F & P Inc.
                     </Text>
                 </View>
             </View>

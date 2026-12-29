@@ -5,6 +5,7 @@
   },
   "build": {
     "development": {
+      "node": "22.24.0",
       "developmentClient": true,
       "distribution": "internal",
       "env": {
@@ -13,6 +14,7 @@
       }
     },
     "preview": {
+      "node": "22.24.0",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -23,6 +25,7 @@
       }
     },
     "production": {
+      "node": "22.24.0",
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_dW5iaWFzZWQtdHJvdXQtMS5jbGVyay5hY2NvdW50cy5kZXYk",

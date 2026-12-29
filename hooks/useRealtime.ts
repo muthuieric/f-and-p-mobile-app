@@ -1,7 +1,8 @@
 import { useAuth } from "@clerk/clerk-expo";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { io, type Socket } from "socket.io-client";
 import { Config } from "@/constants/Config";
+import { useLatest } from "./useLatest";
 
 export interface PaymentUpdate {
   checkoutRequestId: string;
@@ -37,14 +38,12 @@ function open() {
 /** Live events for the signed-in rider, over one shared connection. */
 export function useRealtime(handlers: Handlers) {
   const { getToken, isSignedIn } = useAuth();
-  const latest = useRef(handlers);
-  useEffect(() => {
-    latest.current = handlers;
-  });
+  const latest = useLatest(handlers);
+  const token = useLatest(getToken); // a new function on every render
 
   useEffect(() => {
     if (!isSignedIn) return;
-    readToken = () => getToken();
+    readToken = () => token.current();
     users++;
     const s = (socket ??= open());
     const bound = EVENTS.map((name) => [name, (payload: never) => latest.current[name]?.(payload)] as const);
@@ -56,5 +55,5 @@ export function useRealtime(handlers: Handlers) {
         socket = null;
       }
     };
-  }, [isSignedIn, getToken]);
+  }, [isSignedIn, latest, token]);
 }

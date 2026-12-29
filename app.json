@@ -2,7 +2,7 @@
   "expo": {
     "name": "F&P Driver",
     "slug": "f-and-p-mobile-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "fandpapp",
@@ -12,10 +12,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.fandpcourier.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "This app uses the camera to scan shipping barcodes."
+        "NSCameraUsageDescription": "This app uses the camera to scan shipping labels and take delivery photos."
       }
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#ff5a1f",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -38,13 +39,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow F & P Driver to access your camera to scan packages."
+          "cameraPermission": "Allow F & P Driver to access your camera to scan packages and take delivery photos."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow F & P Driver to share your location with dispatch and customers while the app is open."
+          "locationWhenInUsePermission": "Allow F & P Driver to share your location with dispatch and customers while the app is open, and during an accepted job.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -58,6 +61,12 @@
             "image": "./assets/images/splash-icon-dark.png",
             "backgroundColor": "#14110f"
           }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#ff5a1f"
         }
       ],
       "expo-secure-store",

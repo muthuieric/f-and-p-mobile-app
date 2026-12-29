@@ -1,31 +1,36 @@
 import { useUser } from "@clerk/clerk-expo";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, MapPinCheck, Navigation, Phone } from "lucide-react-native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionBar } from "@/components/ActionBar";
 import { JobProgress } from "@/components/JobProgress";
+import { OutboxNotice } from "@/components/OutboxNotice";
 import { PaymentCard } from "@/components/PaymentCard";
 import { ProblemSheet } from "@/components/ProblemSheet";
 import { StatusBadge } from "@/components/StatusBadge";
 import Button from "@/components/ui/Button";
+import { useOutbox } from "@/hooks/useOutbox";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useShipmentApi } from "@/hooks/useShipmentApi";
+import { due, kes, mustCollect } from "@/lib/due";
 import { isDone, navigationUrl, nextStep } from "@/lib/flow";
-import { formatTime } from "@/lib/format";
+import { formatTime, formatWindow } from "@/lib/format";
 import { errorMessage } from "@/lib/http";
+import { withOutbox } from "@/lib/outbox";
 import { readTaskCache } from "@/lib/taskCache";
 import type { Shipment } from "@/types";
 
 const openUrl = (url: string) => Linking.openURL(url).catch(() => Alert.alert("Couldn't open that", "No app on this phone can open it."));
 
-function Stop({ title, name, phone, address, lat, lng, current }: { title: string; name: string; phone: string | null; address: string | null; lat: number | null; lng: number | null; current: boolean }) {
+function Stop({ title, name, phone, address, lat, lng, current, note }: { title: string; name: string; phone: string | null; address: string | null; lat: number | null; lng: number | null; current: boolean; note?: string | null }) {
   return (
     <View className={`mb-4 rounded-3xl bg-white p-5 ${current ? "border-2 border-brand" : ""}`}>
       <Text className="text-sm font-bold text-stone-700">{title}</Text>
       <Text className="mt-1 font-display text-3xl text-ink">{address ?? "Address not given"}</Text>
       <Text className="mt-0.5 text-base text-stone-800">{name}</Text>
+      {note && <Text className="mt-1 text-base font-bold text-ink">{note}</Text>}
       <View className="mt-3 flex-row gap-3">
         {address && (
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Navigate to ${address}`} onPress={() => openUrl(navigationUrl(address, lat, lng))} className="h-12 flex-1 flex-row items-center justify-center rounded-xl bg-ink">
@@ -54,8 +59,9 @@ function TaskDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useUser();
   const userId = user?.id;
-  const { getShipment, accept, updateStatus } = useShipmentApi();
-  const [task, setTask] = useState<Shipment | null>(null);
+  const { getShipment } = useShipmentApi();
+  const { outbox, state } = useOutbox();
+  const [loaded, setTask] = useState<Shipment | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -89,13 +95,20 @@ function TaskDetail({ id }: { id: string }) {
   );
   useRealtime({ tasks_changed: () => void reload(), connect: () => void reload() });
 
-  if (!task) {
+  // Dispatch may have changed something else while this waited to be sent
+  const answer = state.sent[id];
+  useEffect(() => {
+    if (answer) void reload();
+  }, [answer, reload]);
+
+  if (!loaded) {
     return (
       <SafeAreaView className="flex-1 bg-ground">
         <View className="flex-1 justify-center p-6">
         {error ? (
           <View className="gap-3">
             <Text accessibilityRole="alert" className="mb-2 text-center text-lg text-ink">{error}</Text>
+            <OutboxNotice shipmentId={id} />
             <Button title="Try again" onPress={() => void reload()} />
             <Button title="Back to my jobs" variant="secondary" onPress={() => router.replace("/(tabs)")} />
           </View>
@@ -109,23 +122,32 @@ function TaskDetail({ id }: { id: string }) {
     );
   }
 
-  const step = nextStep(task);
+  const task = withOutbox(loaded, state);
+  // A refused update has to be settled first, or the next one would be refused too
+  const step = state.entries.some((e) => e.shipmentId === id && e.problem) ? null : nextStep(task);
 
   const onNext = async () => {
-    if (!step) return;
+    if (!step || !outbox) return;
     if (step.kind !== "accept") {
-      router.push({ pathname: "/scanner", params: { shipmentId: task.id, trackingNumber: task.trackingNumber, status: task.status } });
+      const scan = () => router.push({ pathname: "/scanner", params: { shipmentId: task.id, trackingNumber: task.trackingNumber, status: task.status } });
+      const owed = mustCollect(task);
+      if (step.kind !== "proof" || owed === null) return scan();
+      if (due(task).goods) {
+        // The API refuses this too: without the money, the shop would lose its goods
+        Alert.alert("Collect the money first", `The customer has to pay ${kes(owed)} for this order by M-Pesa. If they won't pay, don't hand it over: report a problem instead.`);
+        return;
+      }
+      const amount = owed ? kes(owed) : "The payment";
+      Alert.alert("Not paid yet", `${amount} hasn't been received by M-Pesa. Collect it before you hand over the package.`, [
+        { text: "Collect payment", style: "cancel" },
+        { text: "Hand over anyway", style: "destructive", onPress: scan },
+      ]);
       return;
     }
-    // Shown as accepted straight away, and undone if the server refuses
-    const before = task;
-    latest.current++;
-    setTask({ ...task, acceptedAt: new Date().toISOString() });
     setBusy(true);
     try {
-      setTask(await accept(task.id));
+      await outbox.perform(task, { kind: "accept" }); // shown as accepted straight away
     } catch (e) {
-      setTask(before);
       Alert.alert("Job not accepted", errorMessage(e));
       void reload();
     } finally {
@@ -134,10 +156,11 @@ function TaskDetail({ id }: { id: string }) {
   };
 
   const reportProblem = async (reason: string) => {
+    if (!outbox) return;
     setBusy(true);
     setProblemError(null);
     try {
-      setTask(await updateStatus(task.id, "Failed", reason));
+      await outbox.perform(task, { kind: "status", status: "Failed", failureReason: reason });
       setProblemOpen(false);
     } catch (e) {
       setProblemError(errorMessage(e));
@@ -147,10 +170,10 @@ function TaskDetail({ id }: { id: string }) {
   };
 
   const pickup = (
-    <Stop key="pickup" title="Pick up from" name={task.senderName ?? task.sender} phone={task.senderPhone} address={task.pickupAddress} lat={task.pickupLat} lng={task.pickupLng} current={task.status === "Pending"} />
+    <Stop key="pickup" title="Pick up from" name={task.senderName ?? task.sender} phone={task.senderPhone} address={task.pickupAddress} lat={task.pickupLat} lng={task.pickupLng} current={task.status === "Pending"} note={formatWindow(task.pickupFrom, task.pickupTo)} />
   );
   const dropOff = (
-    <Stop key="drop" title="Deliver to" name={task.receiverName} phone={task.receiverPhone} address={task.destination} lat={task.destLat} lng={task.destLng} current={task.status === "In Transit"} />
+    <Stop key="drop" title="Deliver to" name={task.receiverName} phone={task.receiverPhone} address={task.destination} lat={task.destLat} lng={task.destLng} current={task.status === "In Transit"} note={[formatWindow(task.deliverFrom, task.deliverTo), task.pinnedByReceiver ? "Exact spot pinned by the customer" : null].filter(Boolean).join(". ") || null} />
   );
 
   return (
@@ -176,7 +199,8 @@ function TaskDetail({ id }: { id: string }) {
           />
         }
       >
-        {error && (
+        <OutboxNotice shipmentId={id} />
+        {error && !state.entries.some((e) => e.shipmentId === id) && (
           <Text accessibilityRole="alert" className="mb-4 rounded-2xl border border-amber-400 bg-amber-100 p-4 text-base font-semibold text-amber-950">
             {error} Showing details saved earlier.
           </Text>
@@ -185,7 +209,7 @@ function TaskDetail({ id }: { id: string }) {
         {task.status === "Delivered" && (
           <Text className="mb-4 rounded-2xl border border-emerald-700 bg-emerald-50 p-4 text-base font-semibold text-emerald-950">
             Delivered {formatTime(task.deliveredAt)}
-            {task.podMethod ? `, confirmed by ${task.podMethod === "otp" ? "delivery code" : "signature"}` : ""}
+            {task.podMethod === "photo" ? `, left with ${task.receivedBy ?? "somebody"}` : task.podMethod ? `, confirmed by ${task.podMethod === "otp" ? "delivery code" : "signature"}` : ""}
           </Text>
         )}
         {task.status === "In Transit" && task.arrivedAt && (
@@ -205,7 +229,7 @@ function TaskDetail({ id }: { id: string }) {
             <Text className="mt-1 text-base text-amber-950">{task.specialInstructions}</Text>
           </View>
         )}
-        {(!isDone(task.status) || task.paymentStatus === "Paid") && <PaymentCard task={task} reload={reload} />}
+        {(isDone(task.status) ? task.paymentStatus === "Paid" : due(task).anything || task.paymentStatus === "Paid") && <PaymentCard task={task} reload={reload} />}
         <Text className="text-center text-base text-stone-700">{[task.packageType, task.weight].filter(Boolean).join(", ") || "Standard package"}</Text>
       </ScrollView>
 

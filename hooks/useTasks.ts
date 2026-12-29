@@ -44,7 +44,12 @@ export function useTasks(userId: string | null, scope: Scope, q: string) {
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    // Without a signal the request takes a while to give up, so show the saved jobs meanwhile
+    if (!userId || scope !== "active" || q) return;
+    void readTaskCache(userId).then((cached) => {
+      if (cached) setState((s) => (s.key === key && s.tasks ? s : { key, tasks: cached.tasks, total: cached.tasks.length, cursor: null, error: null, savedAt: cached.savedAt }));
+    });
+  }, [refresh, userId, scope, q, key]);
 
   const current = state.key === key;
   return {

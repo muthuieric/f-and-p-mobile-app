@@ -1,0 +1,7 @@
+{
+  "name": "image-size",
+  "version": "2.4.0",
+  "description": "Lets Expo's bundler, written for image-size 1, use the patched image-size 2",
+  "main": "index.js",
+  "license": "MIT"
+}

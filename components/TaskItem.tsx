@@ -1,7 +1,9 @@
 import { Link } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Text, TouchableOpacity, View } from "react-native";
-import { formatTime } from "@/lib/format";
+import { kes, mustCollect } from "@/lib/due";
+import { formatTime, formatWindow } from "@/lib/format";
+import { isDone } from "@/lib/flow";
 import type { Shipment } from "@/types";
 import { StatusBadge } from "./StatusBadge";
 
@@ -21,14 +23,18 @@ function Point({ place, person, next, last }: { place: string; person: string; n
   );
 }
 
-export function TaskItem({ item }: { item: Shipment }) {
+export function TaskItem({ item, unsent, stop }: { item: Shipment; unsent: boolean; stop?: number }) {
   const pickingUp = item.status === "Pending";
-  const collect = item.paymentMethod === "COD" && item.paymentStatus !== "Paid" && item.amountDue != null && item.status !== "Failed";
+  const collect = mustCollect(item);
+  const planned = isDone(item.status) ? null : pickingUp ? formatWindow(item.pickupFrom, item.pickupTo) : formatWindow(item.deliverFrom, item.deliverTo);
   return (
     <Link href={{ pathname: "/(tabs)/[id]", params: { id: item.id } }} asChild>
       <TouchableOpacity accessibilityRole="button" className="mb-3 rounded-3xl bg-white p-5">
         <View className="mb-4 flex-row items-center justify-between">
-          <StatusBadge status={item.status} />
+          <View className="flex-row items-center gap-2">
+            {stop != null && <Text className="rounded-full bg-ink px-3 py-1.5 text-sm font-bold text-white">Stop {stop}</Text>}
+            <StatusBadge status={item.status} />
+          </View>
           <Text className="text-sm text-stone-600">{formatTime(item.deliveredAt ?? item.updatedAt)}</Text>
         </View>
         <Point place={item.pickupAddress ?? "Pickup address not given"} person={item.senderName ?? item.sender} next={pickingUp} />
@@ -37,7 +43,9 @@ export function TaskItem({ item }: { item: Shipment }) {
           <View className="flex-1">
             <Text className="text-sm font-semibold text-stone-700">{item.trackingNumber}</Text>
             {pickingUp && !item.acceptedAt && <Text className="mt-1 text-sm font-bold text-brand-strong">New job, not accepted yet</Text>}
-            {collect && <Text className="mt-1 text-sm font-bold text-amber-900">Collect KES {Number(item.amountDue).toLocaleString()}</Text>}
+            {unsent && <Text className="mt-1 text-sm font-bold text-amber-900">Not sent yet</Text>}
+            {planned && <Text className="mt-1 text-sm font-bold text-ink">{pickingUp ? "Collect" : "Deliver"} {planned}</Text>}
+            {collect !== null && collect > 0 && <Text className="mt-1 text-sm font-bold text-amber-900">Collect {kes(collect)}</Text>}
             {item.failureReason && <Text className="mt-1 text-sm text-red-800">{item.failureReason}</Text>}
           </View>
           <ChevronRight size={22} color="#14110f" />

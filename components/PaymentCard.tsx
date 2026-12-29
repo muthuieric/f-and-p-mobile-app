@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, TextInput, View } from "react-native";
 import Button from "@/components/ui/Button";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useShipmentApi } from "@/hooks/useShipmentApi";
+import { due, kes } from "@/lib/due";
 import { errorMessage } from "@/lib/http";
 import type { Shipment } from "@/types";
 
@@ -17,7 +18,7 @@ export function PaymentCard({ task, reload }: { task: Shipment; reload: () => Pr
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const paid = task.paymentStatus === "Paid";
+  const { fee, goods, total, anything } = due(task);
 
   useRealtime({
     payment_update: (e) => {
@@ -33,8 +34,10 @@ export function PaymentCard({ task, reload }: { task: Shipment; reload: () => Pr
     if (!checkoutId) return;
     const poll = setInterval(() => {
       void reload().then((s) => {
-        if (s && s.paymentStatus !== "Pending") setCheckoutId(null);
-        if (s?.paymentStatus === "Failed") setMessage("The payment didn't go through.");
+        if (!s) return;
+        const waiting = s.goodsAmount && s.goodsStatus !== "Paid" ? s.goodsStatus : s.paymentStatus;
+        if (!due(s).anything || waiting !== "Pending") setCheckoutId(null);
+        if (due(s).anything && waiting === "Failed") setMessage("The payment didn't go through.");
       });
     }, POLL_MS);
     const giveUp = setTimeout(() => {
@@ -60,20 +63,21 @@ export function PaymentCard({ task, reload }: { task: Shipment; reload: () => Pr
     }
   };
 
-  if (paid) {
+  if (!anything) {
     return (
       <View className="mb-4 flex-row items-center rounded-2xl border border-emerald-700 bg-emerald-50 p-4">
         <CheckCircle size={24} color="#065f46" />
         <View className="ml-3 flex-1">
           <Text className="text-lg font-bold text-emerald-950">Paid</Text>
-          {task.mpesaReceipt && <Text className="text-base text-emerald-900">Receipt {task.mpesaReceipt}</Text>}
+          {(task.goodsReceipt ?? task.mpesaReceipt) && <Text className="text-base text-emerald-900">Receipt {task.goodsReceipt ?? task.mpesaReceipt}</Text>}
         </View>
       </View>
     );
   }
   return (
     <View className="mb-4 rounded-3xl bg-white p-5">
-      <Text className="font-display text-3xl text-ink">{task.amountDue != null ? `Collect KES ${Number(task.amountDue).toLocaleString()}` : "Collect payment"}</Text>
+      <Text className="font-display text-3xl text-ink">{total ? `Collect ${kes(total)}` : "Collect payment"}</Text>
+      {goods > 0 && <Text className="mt-1 text-base text-stone-800">{fee ? `${kes(goods)} for the goods and ${kes(fee)} for delivery. ` : "For the goods. "}Hand the package over only after it is paid.</Text>}
       {checkoutId ? (
         <View accessibilityLiveRegion="polite" className="mt-3 flex-row items-center">
           <ActivityIndicator color="#b03503" />

@@ -6,12 +6,17 @@ import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import "../global.css";
 import Button from "@/components/ui/Button";
+import { resourceCache } from "@clerk/clerk-expo/resource-cache";
+import { useJobAlerts } from "@/hooks/useJobAlerts";
 import { useLocationReporting } from "@/hooks/useLocationReporting";
+import { OutboxProvider } from "@/hooks/useOutbox";
+import { reportError, startErrorAlerts } from "@/lib/errorAlerts";
 import { clearTaskCache } from "@/lib/taskCache";
 import { tokenCache } from "@/utils/cache";
 
 // The splash stays up until the headline font is ready, so text doesn't jump
 void SplashScreen.preventAutoHideAsync();
+startErrorAlerts();
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -20,7 +25,8 @@ if (!publishableKey) {
 }
 
 /** Shown by Expo Router if a screen crashes, instead of closing the app. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error), [error]);
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, justifyContent: "center", padding: 24, gap: 12 }}>
@@ -41,7 +47,9 @@ function InitialLayout() {
   const loaded = isAuthLoaded && isUserLoaded;
   const isDriver = user?.publicMetadata?.role === "driver";
   // Runs here, not on one screen, so the map stays live during a delivery
-  const locationAllowed = useLocationReporting(loaded && isSignedIn && isDriver ? user.id : null);
+  const riderId = loaded && isSignedIn && isDriver ? user.id : null;
+  const locationAllowed = useLocationReporting(riderId);
+  useJobAlerts(riderId);
 
   useEffect(() => {
     if (!loaded) return;
@@ -71,7 +79,7 @@ function InitialLayout() {
   }
 
   return (
-    <>
+    <OutboxProvider userId={riderId}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />
@@ -84,7 +92,7 @@ function InitialLayout() {
           <Text style={{ color: "#451a03", fontWeight: "700", textAlign: "center" }}>Location is off, so dispatch and customers can&apos;t see you. Tap to turn it on.</Text>
         </TouchableOpacity>
       )}
-    </>
+    </OutboxProvider>
   );
 }
 
@@ -97,7 +105,8 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+    // The resource cache lets a signed-in rider open the app without a signal
+    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache} __experimental_resourceCache={resourceCache}>
       <ClerkLoaded>
         <SafeAreaProvider>
           <InitialLayout />
