@@ -1,7 +1,9 @@
 // Run with: node --test tests/   (Node 22.18 or newer; needs no packages)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { JOB_STEPS, mustCollect, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
+import { due, mustCollect } from "../lib/due.ts";
+import { formatWindow, weekLabel } from "../lib/format.ts";
+import { JOB_STEPS, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
 import { nearestFirst } from "../lib/route.ts";
 import { ApiError, createRequest, errorMessage } from "../lib/http.ts";
 import { createLocationQueue, worthSending } from "../lib/locationQueue.ts";
@@ -149,14 +151,6 @@ describe("delivery flow", () => {
     assert.deepEqual(path.map(stepsDone), [0, 1, 2, 3, 4, 5]);
     // A next step exists exactly while steps remain
     for (const s of path) assert.equal(nextStep(s) !== null, stepsDone(s) < JOB_STEPS.length);
-  });
-  it("warns about unpaid cash-on-delivery jobs only", () => {
-    const job = { paymentMethod: "COD", paymentStatus: "Pending", status: "In Transit" };
-    assert.equal(mustCollect(job), true);
-    assert.equal(mustCollect({ ...job, paymentStatus: "Failed" }), true);
-    assert.equal(mustCollect({ ...job, paymentStatus: "Paid" }), false);
-    assert.equal(mustCollect({ ...job, paymentMethod: "Prepaid" }), false);
-    assert.equal(mustCollect({ ...job, status: "Failed" }), false);
   });
   it("matches only the right label", () => {
     assert.equal(scanMatches(" fpabc123 ", "FPABC123"), true);
@@ -348,4 +342,35 @@ describe("outbox", () => {
     assert.equal(withOutbox(job, { entries: [], sent }).status, "Warehouse");
     assert.equal(withOutbox({ ...job, updatedAt: "2026-01-03T00:00:00Z" }, { entries: [], sent }).status, "Pending");
   });
+});
+
+describe("money to collect", () => {
+  const job = { paymentMethod: "COD", paymentStatus: "Pending", status: "In Transit", amountDue: "300" };
+  it("asks for the price at the door on cash-on-delivery jobs only", () => {
+    assert.equal(mustCollect(job), 300);
+    assert.equal(mustCollect({ ...job, paymentStatus: "Failed" }), 300);
+    assert.equal(mustCollect({ ...job, amountDue: null }), 0); // to collect, but not priced yet
+    assert.equal(mustCollect({ ...job, paymentStatus: "Paid" }), null);
+    assert.equal(mustCollect({ ...job, paymentMethod: "Prepaid" }), null);
+    assert.equal(mustCollect({ ...job, status: "Failed" }), null);
+  });
+  it("adds the shop's money, whoever pays for delivery", () => {
+    const goods = { goodsAmount: 2000, goodsStatus: "None" };
+    assert.equal(mustCollect({ ...job, ...goods }), 2300);
+    for (const paymentMethod of ["Deduct", "Account"]) assert.deepEqual(due({ ...job, ...goods, paymentMethod }), { fee: 0, goods: 2000, total: 2000, anything: true });
+    assert.equal(mustCollect({ ...job, ...goods, goodsStatus: "Paid", paymentMethod: "Deduct" }), null);
+    // A prepaid job that isn't paid yet: the rider's prompt covers both, as in the API
+    assert.equal(due({ ...job, ...goods, paymentMethod: "Prepaid" }).total, 2300);
+  });
+  it("asks for nothing on a monthly account", () => assert.equal(due({ ...job, paymentMethod: "Account" }).anything, false));
+});
+
+describe("dates", () => {
+  it("shows agreed times by Nairobi's clock", () => {
+    const now = new Date("2026-06-10T05:00:00Z");
+    assert.equal(formatWindow("2026-06-10T13:00:00Z", "2026-06-10T17:00:00Z", now), "Today, 16:00 to 20:00");
+    assert.equal(formatWindow("2026-06-12T05:00:00Z", "2026-06-12T09:00:00Z", now), "Fri 12 Jun, 08:00 to 12:00");
+    assert.equal(formatWindow(null, null), null);
+  });
+  it("names weeks", () => assert.deepEqual([weekLabel("2026-06-08"), weekLabel("2026-06-29")], ["8 to 14 Jun", "29 Jun to 5 Jul"]));
 });

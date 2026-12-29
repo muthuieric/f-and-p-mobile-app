@@ -30,9 +30,6 @@ export function stepsDone(s: Pick<Shipment, "status" | "acceptedAt">) {
   return { Collected: 2, Warehouse: 3, "In Transit": 4, Delivered: 5, Failed: 0 }[s.status];
 }
 
-/** Cash-on-delivery jobs that nobody has paid for yet. */
-export const mustCollect = (s: Pick<Shipment, "paymentMethod" | "paymentStatus" | "status">) => s.paymentMethod === "COD" && s.paymentStatus !== "Paid" && s.status !== "Failed";
-
 export const isDone = (status: ShipmentStatus) => status === "Delivered" || status === "Failed";
 
 /** Labels may hold the tracking number alone, or a tracking link that contains it. */

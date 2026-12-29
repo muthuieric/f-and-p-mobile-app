@@ -24,8 +24,19 @@ export interface Shipment {
 
   amountDue: string | number | null;
   paymentStatus: "Pending" | "Paid" | "Failed" | null;
-  paymentMethod: "Prepaid" | "COD" | null;
+  paymentMethod: "Prepaid" | "COD" | "Account" | "Deduct" | null;
   mpesaReceipt: string | null;
+
+  /** Missing until the API with these fields is deployed, and in jobs saved by older versions */
+  goodsAmount?: number | null;
+  goodsReceipt?: string | null;
+  goodsStatus?: "None" | "Pending" | "Paid" | "Failed";
+  pickupFrom?: string | null;
+  pickupTo?: string | null;
+  deliverFrom?: string | null;
+  deliverTo?: string | null;
+  pinnedByReceiver?: boolean;
+  returnOfId?: string | null;
 
   failureReason: string | null;
   podMethod: "signature" | "otp" | "photo" | null;
@@ -36,6 +47,14 @@ export interface Shipment {
   deliveredAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Earnings {
+  enabled: boolean;
+  rating: number | null;
+  ratings: number;
+  /** This week first. `week` is its Monday. */
+  weeks: { week: string; jobs: number; amount: number }[];
 }
 
 export interface TaskPage {

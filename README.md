@@ -21,6 +21,7 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 - Unsent work stays on the phone at sign-out, for the same rider only.
 - `hooks/useJobAlerts.ts` registers the phone for alerts about new, changed and removed jobs. The API sends them, and tapping one opens the job.
 - A label that won't scan can be typed in instead. The number still has to match the job.
+- `lib/due.ts` works out what to collect. When a shop asked for its money, the package can't be handed over until M-Pesa confirms it. That needs a signal.
 - The active job list is saved on the phone, so addresses are readable offline. It is erased at sign-out.
 
 ## Before you publish to the stores
