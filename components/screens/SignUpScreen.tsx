@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Logo } from "@/components/Logo";
 import Button from "@/components/ui/Button";
 import { useWarmUpBrowser } from "@/hooks/useWarmUpBrowser";
 import Input from "@/components/ui/Input";
@@ -128,16 +129,16 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
 
   if (pendingVerification) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50">
+      <SafeAreaView className="flex-1 bg-ground">
         <ScrollView className="px-6" showsVerticalScrollIndicator={false}>
           <View className="items-center pt-16 pb-8">
-            <View className="w-24 h-24 bg-blue-100 rounded-full items-center justify-center mb-6">
-              <Ionicons name="mail-outline" size={40} color="#3b82f6" />
+            <View className="w-24 h-24 bg-brand-soft rounded-full items-center justify-center mb-6">
+              <Ionicons name="mail-outline" size={40} color="#b03503" />
             </View>
-            <Text className="text-2xl font-bold text-gray-900 mb-2">
+            <Text className="text-2xl font-bold text-stone-900 mb-2">
               Check Your Email
             </Text>
-            <Text className="text-gray-600 text-center mb-8">
+            <Text className="text-stone-600 text-center mb-8">
               We&apos;ve sent a verification code to your email address.
             </Text>
           </View>
@@ -167,7 +168,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
             onPress={() => setPendingVerification(false)}
             className="mt-4"
           >
-            <Text className="text-blue-600 text-center font-medium">
+            <Text className="text-brand-strong text-center font-medium">
               Back to Sign Up
             </Text>
           </TouchableOpacity>
@@ -177,25 +178,19 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-ground">
       <ScrollView className="px-6" showsVerticalScrollIndicator={false}>
         {/* Logo */}
         <View className="items-center pt-16 pb-8">
-            <View className="w-20 h-20 bg-blue-600 rounded-3xl items-center justify-center mb-6 shadow-blue-200 shadow-lg">
-              {/* Changed icon to 'cube' for logistics/packages */}
-              <Ionicons name="cube" size={32} color="white" />
-            </View>
-            <Text className="text-3xl font-bold text-slate-900 text-center mb-2">
-              F & P
-            </Text>
-            <Text className="text-slate-500 text-center text-base">
+            <View className="mb-5"><Logo /></View>
+            <Text className="text-stone-500 text-center text-base">
               Driver Companion App
             </Text>
                  
-          <Text className="text-2xl font-bold text-gray-900 text-center mb-2">
+          <Text className="text-2xl font-bold text-stone-900 text-center mb-2">
             Create Your Account
           </Text>
-          <Text className="text-gray-600 text-center">
+          <Text className="text-stone-600 text-center">
             Join us and start your journey today!
           </Text>
         </View>
@@ -221,9 +216,9 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
 
         {/* Divider */}
         <View className="flex-row items-center mb-6">
-          <View className="flex-1 h-px bg-gray-300" />
-          <Text className="px-4 text-gray-500">Or register with email</Text>
-          <View className="flex-1 h-px bg-gray-300" />
+          <View className="flex-1 h-px bg-stone-300" />
+          <Text className="px-4 text-stone-500">Or register with email</Text>
+          <View className="flex-1 h-px bg-stone-300" />
         </View>
 
         {/* Form */}
@@ -329,9 +324,9 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
 
         {/* Sign In Link */}
         <View className="flex-row justify-center mb-8">
-          <Text className="text-gray-600">Already have an account? </Text>
+          <Text className="text-stone-600">Already have an account? </Text>
           <TouchableOpacity onPress={onSignIn}>
-            <Text className="text-blue-600 font-medium">Sign In</Text>
+            <Text className="text-brand-strong font-medium">Sign In</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

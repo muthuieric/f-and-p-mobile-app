@@ -21,21 +21,21 @@ const openUrl = (url: string) => Linking.openURL(url).catch(() => Alert.alert("C
 
 function Stop({ title, name, phone, address, lat, lng, current }: { title: string; name: string; phone: string | null; address: string | null; lat: number | null; lng: number | null; current: boolean }) {
   return (
-    <View className={`mb-4 rounded-2xl border bg-white p-4 ${current ? "border-2 border-blue-700" : "border-slate-300"}`}>
-      <Text className="text-sm font-bold text-slate-700">{title}</Text>
-      <Text className="mt-1 text-xl font-bold text-slate-950">{address ?? "Address not given"}</Text>
-      <Text className="mt-0.5 text-base text-slate-800">{name}</Text>
+    <View className={`mb-4 rounded-3xl bg-white p-5 ${current ? "border-2 border-brand" : ""}`}>
+      <Text className="text-sm font-bold text-stone-700">{title}</Text>
+      <Text className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{address ?? "Address not given"}</Text>
+      <Text className="mt-0.5 text-base text-stone-800">{name}</Text>
       <View className="mt-3 flex-row gap-3">
         {address && (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Navigate to ${address}`} onPress={() => openUrl(navigationUrl(address, lat, lng))} className="h-12 flex-1 flex-row items-center justify-center rounded-xl bg-slate-900">
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Navigate to ${address}`} onPress={() => openUrl(navigationUrl(address, lat, lng))} className="h-12 flex-1 flex-row items-center justify-center rounded-xl bg-ink">
             <Navigation size={18} color="white" />
             <Text className="ml-2 text-base font-bold text-white">Navigate</Text>
           </TouchableOpacity>
         )}
         {phone && (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Call ${name}`} onPress={() => openUrl(`tel:${phone}`)} className="h-12 flex-1 flex-row items-center justify-center rounded-xl border-2 border-slate-900">
-            <Phone size={18} color="#0f172a" />
-            <Text className="ml-2 text-base font-bold text-slate-900">Call</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Call ${name}`} onPress={() => openUrl(`tel:${phone}`)} className="h-12 flex-1 flex-row items-center justify-center rounded-xl border-2 border-ink">
+            <Phone size={18} color="#14110f" />
+            <Text className="ml-2 text-base font-bold text-ink">Call</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -90,17 +90,17 @@ function TaskDetail({ id }: { id: string }) {
 
   if (!task) {
     return (
-      <SafeAreaView className="flex-1 bg-slate-100">
+      <SafeAreaView className="flex-1 bg-ground">
         <View className="flex-1 justify-center p-6">
         {error ? (
           <View className="gap-3">
-            <Text accessibilityRole="alert" className="mb-2 text-center text-lg text-slate-900">{error}</Text>
+            <Text accessibilityRole="alert" className="mb-2 text-center text-lg text-ink">{error}</Text>
             <Button title="Try again" onPress={() => void reload()} />
             <Button title="Back to my jobs" variant="secondary" onPress={() => router.replace("/(tabs)")} />
           </View>
         ) : (
           <View accessibilityLabel="Loading job" className="gap-4">
-            {[0, 1, 2].map((i) => <View key={i} className="h-36 rounded-2xl bg-slate-200" />)}
+            {[0, 1, 2].map((i) => <View key={i} className="h-36 rounded-2xl bg-stone-200" />)}
           </View>
         )}
         </View>
@@ -153,12 +153,12 @@ function TaskDetail({ id }: { id: string }) {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-100" edges={["top"]}>
-      <View className="flex-row items-center border-b border-slate-300 bg-white px-2 py-2">
+    <SafeAreaView className="flex-1 bg-ground" edges={["top"]}>
+      <View className="flex-row items-center bg-white px-2 py-2">
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to my jobs" onPress={() => router.replace("/(tabs)")} className="h-12 w-12 items-center justify-center">
-          <ChevronLeft size={28} color="#0f172a" />
+          <ChevronLeft size={28} color="#14110f" />
         </TouchableOpacity>
-        <Text accessibilityRole="header" className="flex-1 text-lg font-bold text-slate-950">{task.trackingNumber}</Text>
+        <Text accessibilityRole="header" className="flex-1 text-lg font-bold text-ink">{task.trackingNumber}</Text>
         <View className="mr-2"><StatusBadge status={task.status} /></View>
       </View>
 
@@ -188,9 +188,9 @@ function TaskDetail({ id }: { id: string }) {
           </Text>
         )}
         {task.status === "In Transit" && task.arrivedAt && (
-          <View className="mb-4 flex-row items-center rounded-2xl border border-blue-700 bg-blue-50 p-4">
-            <MapPinCheck size={22} color="#1e3a8a" />
-            <Text className="ml-3 flex-1 text-base font-semibold text-blue-950">You&apos;ve arrived. The customer&apos;s tracking page shows it.</Text>
+          <View className="mb-4 flex-row items-center rounded-2xl bg-brand-soft p-4">
+            <MapPinCheck size={22} color="#b03503" />
+            <Text className="ml-3 flex-1 text-base font-semibold text-ink">You&apos;ve arrived. The customer&apos;s tracking page shows it.</Text>
           </View>
         )}
 
@@ -203,7 +203,7 @@ function TaskDetail({ id }: { id: string }) {
           </View>
         )}
         {(!isDone(task.status) || task.paymentStatus === "Paid") && <PaymentCard task={task} reload={reload} />}
-        <Text className="text-center text-base text-slate-700">{[task.packageType, task.weight].filter(Boolean).join(", ") || "Standard package"}</Text>
+        <Text className="text-center text-base text-stone-700">{[task.packageType, task.weight].filter(Boolean).join(", ") || "Standard package"}</Text>
       </ScrollView>
 
       {step && <ActionBar step={step} busy={busy} onNext={() => void onNext()} onProblem={() => setProblemOpen(true)} />}

@@ -71,7 +71,7 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#efece7' }}>
       <KeyboardAvoidingView 
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
@@ -84,19 +84,19 @@ export default function ForgotPasswordScreen() {
         >
             <TouchableOpacity 
                 onPress={() => router.back()} 
-                className="mt-4 mb-6 w-10 h-10 items-center justify-center bg-white border border-slate-200 rounded-full shadow-sm"
+                className="mt-4 mb-6 w-10 h-10 items-center justify-center bg-white border border-stone-200 rounded-full shadow-sm"
             >
                 <Ionicons name="arrow-back" size={20} color="#334155" />
             </TouchableOpacity>
 
             <View className="items-center mb-10">
-                <View className="w-16 h-16 bg-blue-100 rounded-2xl items-center justify-center mb-4">
-                    <Ionicons name="lock-closed" size={32} color="#2563eb" />
+                <View className="w-16 h-16 bg-brand-soft rounded-2xl items-center justify-center mb-4">
+                    <Ionicons name="lock-closed" size={32} color="#b03503" />
                 </View>
-                <Text className="text-2xl font-bold text-slate-900 text-center mb-2">
+                <Text className="text-2xl font-bold text-ink text-center mb-2">
                     {step === "email" ? "Reset Password" : "Create New Password"}
                 </Text>
-                <Text className="text-slate-500 text-center px-4 leading-5">
+                <Text className="text-stone-500 text-center px-4 leading-5">
                     {step === "email" 
                         ? "Enter the email associated with your driver account."
                         : `We sent a code to ${email}. Enter it below.`}
@@ -184,7 +184,7 @@ export default function ForgotPasswordScreen() {
                 <Button title="Set New Password" onPress={handleSubmit(onResetPassword)} loading={loading} />
                 
                 <TouchableOpacity onPress={() => setStep("email")} className="mt-6">
-                    <Text className="text-slate-500 text-center">Change email address</Text>
+                    <Text className="text-stone-500 text-center">Change email address</Text>
                 </TouchableOpacity>
             </View>
             )}

@@ -6,9 +6,9 @@ export function FilterChip({ label, active, onPress }: { label: string; active: 
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      className={`h-12 flex-1 items-center justify-center rounded-xl border ${active ? "border-blue-700 bg-blue-700" : "border-slate-300 bg-white"}`}
+      className={`h-12 flex-1 items-center justify-center rounded-xl ${active ? "bg-brand" : "bg-ink-raised"}`}
     >
-      <Text className={`text-base font-bold ${active ? "text-white" : "text-slate-800"}`}>{label}</Text>
+      <Text className={`text-base font-bold ${active ? "text-ink" : "text-white"}`}>{label}</Text>
     </TouchableOpacity>
   );
 }

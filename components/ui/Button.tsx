@@ -22,7 +22,7 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const getButtonStyles = () => {
-    const baseStyles = "rounded-xl items-center justify-center";
+    const baseStyles = "rounded-2xl items-center justify-center";
 
     // Size styles
     const sizeStyles = {
@@ -33,13 +33,13 @@ export default function Button({
 
     // Variant styles
     const variantStyles = {
-      primary: disabled || loading ? "bg-slate-500" : "bg-blue-700",
-      secondary: "bg-white border-2 border-slate-400",
+      primary: disabled || loading ? "bg-stone-300" : "bg-brand",
+      secondary: "bg-white border-2 border-stone-400",
       outline:
         disabled || loading
-          ? "bg-white border-2 border-gray-200"
-          : "bg-white border-2 border-blue-700",
-      danger: disabled || loading ? "bg-slate-500" : "bg-red-700",
+          ? "bg-white border-2 border-stone-200"
+          : "bg-white border-2 border-ink",
+      danger: disabled || loading ? "bg-stone-500" : "bg-red-700",
     };
 
     return `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]}`;
@@ -55,9 +55,9 @@ export default function Button({
     };
 
     const variantStyles = {
-      primary: "text-white",
-      secondary: "text-slate-900",
-      outline: disabled || loading ? "text-slate-600" : "text-blue-700",
+      primary: disabled ? "text-stone-700" : "text-ink",
+      secondary: "text-ink",
+      outline: disabled || loading ? "text-stone-600" : "text-ink",
       danger: "text-white",
     };
 
@@ -75,7 +75,7 @@ export default function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === "primary" || variant === "danger" ? "#ffffff" : "#1d4ed8"}
+          color={variant === "danger" ? "#ffffff" : "#14110f"}
         />
       ) : (
         <Text className={getTextStyles()}>{title}</Text>

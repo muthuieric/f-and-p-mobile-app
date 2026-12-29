@@ -12,9 +12,9 @@ import { useTasks, type Scope } from "@/hooks/useTasks";
 import { formatTime } from "@/lib/format";
 
 const Skeleton = () => (
-  <View accessibilityLabel="Loading jobs" className="p-4">
+  <View accessibilityLabel="Loading jobs" className="flex-1 bg-ground p-4">
     {[0, 1, 2, 3].map((i) => (
-      <View key={i} className="mb-3 h-32 rounded-2xl bg-slate-200" />
+      <View key={i} className="mb-3 h-32 rounded-2xl bg-stone-200" />
     ))}
   </View>
 );
@@ -49,27 +49,27 @@ export default function Dashboard() {
 
   const summary = !list.tasks ? "Loading…" : `${list.total} ${scope === "active" ? "to do" : "finished"}`;
   return (
-    <SafeAreaView className="flex-1 bg-slate-100" edges={["top"]}>
-      <StatusBar barStyle="dark-content" />
-      <View className="border-b border-slate-300 bg-white px-4 pb-4 pt-3">
+    <SafeAreaView className="flex-1 bg-ink" edges={["top"]}>
+      <StatusBar barStyle="light-content" />
+      <View className="bg-ink px-4 pb-4 pt-4">
         <View className="mb-3 flex-row items-end justify-between">
-          <Text accessibilityRole="header" className="text-2xl font-bold text-slate-950">My jobs</Text>
-          <Text className="text-base text-slate-700">{list.tasks || !list.error ? summary : ""}</Text>
+          <Text accessibilityRole="header" className="text-4xl font-black tracking-tighter text-white">My jobs</Text>
+          <Text className="mb-1 text-base font-semibold text-stone-300">{list.tasks || !list.error ? summary : ""}</Text>
         </View>
         <View accessibilityRole="tablist" className="mb-3 flex-row gap-2">
           <FilterChip label="To do" active={scope === "active"} onPress={() => setScope("active")} />
           <FilterChip label="Finished" active={scope === "done"} onPress={() => setScope("done")} />
         </View>
-        <View className="h-12 flex-row items-center rounded-xl border border-slate-400 bg-white px-3">
-          <Search size={20} color="#475569" />
+        <View className="h-12 flex-row items-center rounded-xl bg-white px-3">
+          <Search size={20} color="#57514b" />
           <TextInput
             accessibilityLabel="Search jobs"
             placeholder="Tracking number, name or address"
-            placeholderTextColor="#475569"
+            placeholderTextColor="#57514b"
             autoCorrect={false}
             clearButtonMode="while-editing"
             maxLength={100}
-            className="ml-2 h-full flex-1 text-base text-slate-950"
+            className="ml-2 h-full flex-1 text-base text-ink"
             value={text}
             onChangeText={setText}
           />
@@ -88,8 +88,8 @@ export default function Dashboard() {
       {!list.tasks && !list.error ? (
         <Skeleton />
       ) : !list.tasks ? (
-        <View className="flex-1 justify-center px-6">
-          <Text className="mb-4 text-center text-base text-slate-900">{list.error}</Text>
+        <View className="flex-1 justify-center bg-ground px-6">
+          <Text className="mb-4 text-center text-base text-ink">{list.error}</Text>
           <Button title="Try again" onPress={() => void list.refresh()} />
         </View>
       ) : (
@@ -97,18 +97,19 @@ export default function Dashboard() {
           data={list.tasks}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <TaskItem item={item} />}
+          className="bg-ground"
           contentContainerStyle={{ padding: 16, flexGrow: 1 }}
           onRefresh={() => void list.pullToRefresh()}
           refreshing={list.refreshing}
           onEndReached={() => void list.loadMore()}
           onEndReachedThreshold={0.4}
           keyboardShouldPersistTaps="handled"
-          ListFooterComponent={list.loadingMore ? <ActivityIndicator color="#1d4ed8" /> : null}
+          ListFooterComponent={list.loadingMore ? <ActivityIndicator color="#b03503" /> : null}
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center p-8">
-              <Package size={48} color="#475569" />
-              <Text className="mt-3 text-center text-lg font-bold text-slate-900">{q ? "No matching jobs" : scope === "active" ? "No jobs right now" : "No finished jobs yet"}</Text>
-              <Text className="mt-1 text-center text-base text-slate-700">{q ? "Check the spelling, or look in the other tab." : scope === "active" ? "New jobs appear here as soon as dispatch assigns them." : "Jobs move here once they are delivered or failed."}</Text>
+              <Package size={48} color="#57514b" />
+              <Text className="mt-3 text-center text-lg font-bold text-ink">{q ? "No matching jobs" : scope === "active" ? "No jobs right now" : "No finished jobs yet"}</Text>
+              <Text className="mt-1 text-center text-base text-stone-700">{q ? "Check the spelling, or look in the other tab." : scope === "active" ? "New jobs appear here as soon as dispatch assigns them." : "Jobs move here once they are delivered or failed."}</Text>
             </View>
           }
         />

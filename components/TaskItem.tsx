@@ -5,27 +5,43 @@ import { formatTime } from "@/lib/format";
 import type { Shipment } from "@/types";
 import { StatusBadge } from "./StatusBadge";
 
+/** One end of the route. The stop the rider goes to next is the large one. */
+function Point({ place, person, next, last }: { place: string; person: string; next: boolean; last?: boolean }) {
+  return (
+    <View className="flex-row">
+      <View className="mr-3 w-4 items-center pt-1.5">
+        <View className={`h-3.5 w-3.5 rounded-full border-2 border-ink ${last ? "bg-brand" : "bg-white"}`} />
+        {!last && <View className="mt-1 w-0.5 flex-1 bg-stone-300" />}
+      </View>
+      <View className={`flex-1 ${last ? "" : "pb-4"}`}>
+        <Text className={next ? "text-xl font-extrabold tracking-tight text-ink" : "text-base text-stone-700"} numberOfLines={2}>{place}</Text>
+        <Text className={next ? "text-base text-stone-800" : "text-sm text-stone-600"}>{person}</Text>
+      </View>
+    </View>
+  );
+}
+
 export function TaskItem({ item }: { item: Shipment }) {
   const pickingUp = item.status === "Pending";
-  const place = pickingUp ? item.pickupAddress ?? "Pickup address not given" : item.destination;
-  const person = pickingUp ? item.senderName ?? item.sender : item.receiverName;
   const collect = item.paymentMethod === "COD" && item.paymentStatus !== "Paid" && item.amountDue != null && item.status !== "Failed";
   return (
     <Link href={{ pathname: "/(tabs)/[id]", params: { id: item.id } }} asChild>
-      <TouchableOpacity accessibilityRole="button" className="mb-3 flex-row items-center rounded-2xl border border-slate-300 bg-white p-4">
-        <View className="flex-1">
-          <View className="mb-2 flex-row items-center justify-between">
-            <StatusBadge status={item.status} />
-            <Text className="text-sm text-slate-600">{formatTime(item.deliveredAt ?? item.updatedAt)}</Text>
-          </View>
-          <Text className="text-lg font-bold text-slate-950" numberOfLines={2}>{place}</Text>
-          <Text className="mt-0.5 text-base text-slate-700">{pickingUp ? "From" : "To"} {person}</Text>
-          <Text className="mt-1 text-sm font-semibold text-slate-600">{item.trackingNumber}</Text>
-          {pickingUp && !item.acceptedAt && <Text className="mt-1 text-sm font-bold text-blue-700">New job, not accepted yet</Text>}
-          {collect && <Text className="mt-1 text-sm font-bold text-amber-900">Collect KES {Number(item.amountDue).toLocaleString()}</Text>}
-          {item.failureReason && <Text className="mt-1 text-sm text-red-800">{item.failureReason}</Text>}
+      <TouchableOpacity accessibilityRole="button" className="mb-3 rounded-3xl bg-white p-5">
+        <View className="mb-4 flex-row items-center justify-between">
+          <StatusBadge status={item.status} />
+          <Text className="text-sm text-stone-600">{formatTime(item.deliveredAt ?? item.updatedAt)}</Text>
         </View>
-        <ChevronRight size={22} color="#475569" />
+        <Point place={item.pickupAddress ?? "Pickup address not given"} person={item.senderName ?? item.sender} next={pickingUp} />
+        <Point last place={item.destination} person={item.receiverName} next={!pickingUp} />
+        <View className="mt-4 flex-row items-center border-t border-stone-200 pt-3">
+          <View className="flex-1">
+            <Text className="text-sm font-semibold text-stone-700">{item.trackingNumber}</Text>
+            {pickingUp && !item.acceptedAt && <Text className="mt-1 text-sm font-bold text-brand-strong">New job, not accepted yet</Text>}
+            {collect && <Text className="mt-1 text-sm font-bold text-amber-900">Collect KES {Number(item.amountDue).toLocaleString()}</Text>}
+            {item.failureReason && <Text className="mt-1 text-sm text-red-800">{item.failureReason}</Text>}
+          </View>
+          <ChevronRight size={22} color="#14110f" />
+        </View>
       </TouchableOpacity>
     </Link>
   );

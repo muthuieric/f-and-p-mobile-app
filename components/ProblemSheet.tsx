@@ -12,8 +12,8 @@ export function ProblemSheet({ visible, busy, error, onClose, onSubmit }: { visi
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1 justify-end bg-black/60">
         <View accessibilityViewIsModal className="rounded-t-3xl bg-white p-5 pb-8">
-          <Text accessibilityRole="header" className="text-xl font-bold text-slate-950">What went wrong?</Text>
-          <Text className="mb-4 mt-1 text-base text-slate-700">This ends the job as failed. Only dispatch can reopen it.</Text>
+          <Text accessibilityRole="header" className="text-xl font-bold text-ink">What went wrong?</Text>
+          <Text className="mb-4 mt-1 text-base text-stone-700">This ends the job as failed. Only dispatch can reopen it.</Text>
           <View accessibilityRole="radiogroup" className="gap-2">
             {[...REASONS, "Other"].map((r) => (
               <TouchableOpacity
@@ -21,14 +21,14 @@ export function ProblemSheet({ visible, busy, error, onClose, onSubmit }: { visi
                 accessibilityRole="radio"
                 accessibilityState={{ checked: reason === r }}
                 onPress={() => setReason(r)}
-                className={`h-12 justify-center rounded-xl border-2 px-4 ${reason === r ? "border-red-700 bg-red-50" : "border-slate-300 bg-white"}`}
+                className={`h-12 justify-center rounded-xl border-2 px-4 ${reason === r ? "border-red-700 bg-red-50" : "border-stone-300 bg-white"}`}
               >
-                <Text className="text-base font-semibold text-slate-900">{r}</Text>
+                <Text className="text-base font-semibold text-ink">{r}</Text>
               </TouchableOpacity>
             ))}
           </View>
           {reason === "Other" && (
-            <TextInput autoFocus accessibilityLabel="Describe the problem" placeholder="Describe the problem" placeholderTextColor="#475569" maxLength={300} value={other} onChangeText={setOther} className="mt-3 h-12 rounded-xl border border-slate-400 px-4 text-base text-slate-950" />
+            <TextInput autoFocus accessibilityLabel="Describe the problem" placeholder="Describe the problem" placeholderTextColor="#57514b" maxLength={300} value={other} onChangeText={setOther} className="mt-3 h-12 rounded-xl border border-stone-400 px-4 text-base text-ink" />
           )}
           {error && <Text accessibilityRole="alert" className="mt-3 text-base font-semibold text-red-800">{error}</Text>}
           <View className="mt-5 flex-row gap-3">

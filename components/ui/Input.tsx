@@ -32,28 +32,28 @@ export default forwardRef<TextInput, InputProps>(function Input(
   return (
     <View className={`mb-4 ${containerClassName}`}>
       {label && (
-        <Text className="text-slate-700 text-sm font-semibold mb-2">
+        <Text className="text-stone-700 text-sm font-semibold mb-2">
           {label}
         </Text>
       )}
       <View className="relative">
         <View
           className={`flex-row items-center bg-white border-2 rounded-xl px-4 py-3.5 ${
-            error ? "border-red-500" : "border-slate-200"
+            error ? "border-red-500" : "border-stone-200"
           }`}
         >
           {leftIcon && (
             <Ionicons
               name={leftIcon}
               size={20}
-              color={error ? "#ef4444" : "#64748b"} // red-500 or slate-500
+              color={error ? "#ef4444" : "#57514b"} // red-500 or stone-500
               style={{ marginRight: 12 }}
             />
           )}
           <TextInput
             ref={ref}
-            className="flex-1 text-slate-900 text-base font-medium"
-            placeholderTextColor="#94a3b8" // slate-400
+            className="flex-1 text-ink text-base font-medium"
+            placeholderTextColor="#57514b" // stone-400
             {...props}
           />
           {rightIcon && (
@@ -61,7 +61,7 @@ export default forwardRef<TextInput, InputProps>(function Input(
               <Ionicons
                 name={rightIcon}
                 size={20}
-                color={error ? "#ef4444" : "#64748b"}
+                color={error ? "#ef4444" : "#57514b"}
               />
             </TouchableOpacity>
           )}

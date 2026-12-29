@@ -23,10 +23,10 @@ export default function SocialButton({
           iconColor: "#4285F4",
           text: "Continue with Google",
           bgColor: "bg-white",
-          // CHANGED: border-gray-200 -> border-slate-200
-          borderColor: "border-slate-200", 
-          // CHANGED: text-gray-700 -> text-slate-700
-          textColor: "text-slate-700",
+          // CHANGED: border-stone-200 -> border-stone-200
+          borderColor: "border-stone-200", 
+          // CHANGED: text-stone-700 -> text-stone-700
+          textColor: "text-stone-700",
         };
       case "apple":
         return {
@@ -34,16 +34,16 @@ export default function SocialButton({
           iconColor: "#000000",
           text: "Sign in with Apple",
           bgColor: "bg-white",
-          borderColor: "border-slate-200",
-          textColor: "text-slate-700",
+          borderColor: "border-stone-200",
+          textColor: "text-stone-700",
         };
       case "facebook":
         return {
           icon: "logo-facebook" as const,
           iconColor: "#ffffff",
           text: "Continue with Facebook",
-          bgColor: "bg-blue-600",
-          borderColor: "border-blue-600",
+          bgColor: "bg-[#1877f2]",
+          borderColor: "border-[#1877f2]",
           textColor: "text-white",
         };
       case "github":
@@ -52,17 +52,17 @@ export default function SocialButton({
           iconColor: "#333333",
           text: "Continue with GitHub",
           bgColor: "bg-white",
-          borderColor: "border-slate-200",
-          textColor: "text-slate-700",
+          borderColor: "border-stone-200",
+          textColor: "text-stone-700",
         };
       default:
         return {
           icon: "link-outline" as const,
-          iconColor: "#64748b",
+          iconColor: "#57514b",
           text: "Continue",
           bgColor: "bg-white",
-          borderColor: "border-slate-200",
-          textColor: "text-slate-700",
+          borderColor: "border-stone-200",
+          textColor: "text-stone-700",
         };
     }
   };
@@ -85,7 +85,7 @@ export default function SocialButton({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={provider === "facebook" ? "#ffffff" : "#64748b"}
+          color={provider === "facebook" ? "#ffffff" : "#57514b"}
         />
       ) : (
         <View className="flex-row items-center">

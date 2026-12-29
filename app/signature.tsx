@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/http";
 
 const WEB_STYLE = `
   .m-signature-pad { box-shadow: none; border: none; background-color: #ffffff; }
-  .m-signature-pad--body { border: 2px dashed #475569; border-radius: 16px; }
+  .m-signature-pad--body { border: 2px dashed #57514b; border-radius: 16px; }
   .m-signature-pad--footer { display: none; margin: 0; }
   body, html { background-color: #ffffff; height: 100%; }
 `;
@@ -48,8 +48,8 @@ export default function ProofScreen() {
         <View className="flex-1 justify-center p-6">
         <View accessibilityLiveRegion="polite" className="mb-8 items-center">
           <CheckCircle size={72} color="#047857" />
-          <Text className="mt-4 text-2xl font-bold text-slate-950">Delivered</Text>
-          <Text className="mt-1 text-lg text-slate-700">{trackingNumber}</Text>
+          <Text className="mt-4 text-2xl font-bold text-ink">Delivered</Text>
+          <Text className="mt-1 text-lg text-stone-700">{trackingNumber}</Text>
         </View>
         <Button title="Back to my jobs" onPress={() => router.dismissTo("/(tabs)")} />
         </View>
@@ -62,11 +62,11 @@ export default function ProofScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1">
         <View className="flex-row items-center px-2 py-2">
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" disabled={busy} onPress={() => router.back()} className="h-12 w-12 items-center justify-center">
-            <ChevronLeft size={28} color="#0f172a" />
+            <ChevronLeft size={28} color="#14110f" />
           </TouchableOpacity>
           <View className="flex-1">
-            <Text accessibilityRole="header" className="text-xl font-bold text-slate-950">Confirm delivery</Text>
-            <Text className="text-base text-slate-700">{trackingNumber}</Text>
+            <Text accessibilityRole="header" className="text-xl font-bold text-ink">Confirm delivery</Text>
+            <Text className="text-base text-stone-700">{trackingNumber}</Text>
           </View>
         </View>
         <View accessibilityRole="tablist" className="flex-row gap-2 px-4 pb-3">
@@ -76,7 +76,7 @@ export default function ProofScreen() {
 
         {/* Kept mounted, so switching tabs doesn't erase a signature */}
         <View style={{ display: method === "signature" ? "flex" : "none" }} className="flex-1 px-4" pointerEvents={busy ? "none" : "auto"}>
-          <Text className="mb-2 text-base text-slate-800">Ask the person receiving the package to sign here.</Text>
+          <Text className="mb-2 text-base text-stone-800">Ask the person receiving the package to sign here.</Text>
           <SignatureScreen
             ref={pad}
             onOK={(image) => void submit(() => submitSignature(shipmentId, image))}
@@ -88,7 +88,7 @@ export default function ProofScreen() {
         </View>
         {method === "code" && (
           <View className="flex-1 px-4 pt-4">
-            <Text className="mb-3 text-base text-slate-800">Enter the 6-digit code that the sender shared with the customer.</Text>
+            <Text className="mb-3 text-base text-stone-800">Enter the 6-digit code that the sender shared with the customer.</Text>
             <TextInput
               autoFocus
               accessibilityLabel="Delivery code"
@@ -98,7 +98,7 @@ export default function ProofScreen() {
               textContentType="oneTimeCode"
               maxLength={6}
               editable={!busy}
-              className="h-20 rounded-2xl border-2 border-slate-500 text-center text-4xl font-bold tracking-widest text-slate-950"
+              className="h-20 rounded-2xl border-2 border-stone-500 text-center text-4xl font-bold tracking-widest text-ink"
             />
           </View>
         )}

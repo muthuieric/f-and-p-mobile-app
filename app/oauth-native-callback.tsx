@@ -10,8 +10,8 @@ export default function OAuthNativeCallback() {
   // The RootLayout useEffect will usually handle the redirect to /(tabs)
   // faster than this component can render, but having a Redirect here is a safety net.
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f8fafc' }}>
-      <ActivityIndicator size="large" color="#2563eb" />
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#efece7' }}>
+      <ActivityIndicator size="large" color="#b03503" />
     </View>
   );
 }

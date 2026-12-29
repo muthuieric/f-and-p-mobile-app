@@ -6,7 +6,7 @@ import type { NextStep } from "@/lib/flow";
 export function ActionBar({ step, busy, onNext, onProblem }: { step: NextStep; busy: boolean; onNext: () => void; onProblem: () => void }) {
   const Icon = step.kind === "accept" ? Check : QrCode;
   return (
-    <View className="flex-row gap-3 border-t border-slate-300 bg-white px-4 py-3">
+    <View className="flex-row gap-3 bg-white px-4 py-3">
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Report a problem"
@@ -22,10 +22,10 @@ export function ActionBar({ step, busy, onNext, onProblem }: { step: NextStep; b
         accessibilityState={{ busy, disabled: busy }}
         disabled={busy}
         onPress={onNext}
-        className="h-16 flex-1 flex-row items-center justify-center rounded-2xl bg-blue-700"
+        className="h-16 flex-1 flex-row items-center justify-center rounded-2xl bg-brand"
       >
-        {busy ? <ActivityIndicator color="white" /> : <Icon size={24} color="white" />}
-        <Text className="ml-3 text-lg font-bold text-white">{step.label}</Text>
+        {busy ? <ActivityIndicator color="#14110f" /> : <Icon size={24} color="#14110f" />}
+        <Text className="ml-3 text-lg font-extrabold text-ink">{step.label}</Text>
       </TouchableOpacity>
     </View>
   );

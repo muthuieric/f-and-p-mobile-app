@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useSignIn, useSSO } from "@clerk/clerk-expo";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
@@ -15,6 +14,7 @@ import {
   Alert
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Logo } from "@/components/Logo";
 import Button from "@/components/ui/Button";
 import { useWarmUpBrowser } from "@/hooks/useWarmUpBrowser";
 import Input from "@/components/ui/Input";
@@ -157,7 +157,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#efece7' }}>
       <KeyboardAvoidingView 
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
@@ -167,13 +167,10 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
           
           {/* LOGO */}
           <View style={{ alignItems: 'center', paddingTop: 80, paddingBottom: 40 }}>
-            <View style={{ width: 80, height: 80, backgroundColor: '#2563eb', borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-              <Ionicons name="cube" size={32} color="white" />
+            <View style={{ marginBottom: 20 }}>
+              <Logo />
             </View>
-            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#0f172a', marginBottom: 8 }}>
-              F & P
-            </Text>
-            <Text style={{ color: '#64748b', fontSize: 16 }}>
+            <Text style={{ color: '#57514b', fontSize: 16 }}>
               Driver Companion App
             </Text>
           </View>
@@ -230,7 +227,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
                   onPress={() => router.push("/(auth)/forgot-password")}
                   style={{ marginBottom: 24 }}
                 >
-                  <Text style={{ color: '#2563eb', textAlign: 'right', fontWeight: '500' }}>
+                  <Text style={{ color: '#b03503', textAlign: 'right', fontWeight: '500' }}>
                     Forgot Password?
                   </Text>
                 </TouchableOpacity>
@@ -245,10 +242,10 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
               // --- 2FA CODE FORM (New) ---
               <>
                 <View style={{ marginBottom: 20 }}>
-                  <Text style={{ fontSize: 18, fontWeight: '600', color: '#0f172a', textAlign: 'center', marginBottom: 8 }}>
+                  <Text style={{ fontSize: 18, fontWeight: '600', color: '#14110f', textAlign: 'center', marginBottom: 8 }}>
                     Two-Step Verification
                   </Text>
-                  <Text style={{ color: '#64748b', textAlign: 'center' }}>
+                  <Text style={{ color: '#57514b', textAlign: 'center' }}>
                     Enter the code sent to your device.
                   </Text>
                 </View>
@@ -280,7 +277,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
                   onPress={() => setPendingTwoFactor(false)}
                   style={{ marginTop: 20 }}
                 >
-                  <Text style={{ color: '#64748b', textAlign: 'center' }}>Cancel</Text>
+                  <Text style={{ color: '#57514b', textAlign: 'center' }}>Cancel</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -290,9 +287,9 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
           {!pendingTwoFactor && (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
-                <View style={{ flex: 1, height: 1, backgroundColor: '#e2e8f0' }} />
-                <Text style={{ paddingHorizontal: 16, color: '#94a3b8', fontWeight: '500' }}>OR</Text>
-                <View style={{ flex: 1, height: 1, backgroundColor: '#e2e8f0' }} />
+                <View style={{ flex: 1, height: 1, backgroundColor: '#ddd8d1' }} />
+                <Text style={{ paddingHorizontal: 16, color: '#57514b', fontWeight: '500' }}>OR</Text>
+                <View style={{ flex: 1, height: 1, backgroundColor: '#ddd8d1' }} />
               </View>
 
               <View style={{ marginBottom: 32 }}>
@@ -304,9 +301,9 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
               </View>
 
               <View style={{ flexDirection: 'row', justifyContent: 'center', marginBottom: 40 }}>
-                <Text style={{ color: '#64748b' }}>New Driver? </Text>
+                <Text style={{ color: '#57514b' }}>New Driver? </Text>
                 <TouchableOpacity onPress={onSignUp}>
-                  <Text style={{ color: '#2563eb', fontWeight: 'bold' }}>Create Account</Text>
+                  <Text style={{ color: '#b03503', fontWeight: 'bold' }}>Create Account</Text>
                 </TouchableOpacity>
               </View>
             </>

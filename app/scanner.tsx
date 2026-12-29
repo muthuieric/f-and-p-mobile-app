@@ -64,10 +64,10 @@ export default function ScannerScreen() {
   if (!permission) return <View className="flex-1 bg-black" />;
   if (!permission.granted) {
     return (
-      <SafeAreaView className="flex-1 bg-slate-100">
+      <SafeAreaView className="flex-1 bg-ground">
         <View className="flex-1 justify-center gap-3 p-6">
-        <Text accessibilityRole="header" className="text-center text-xl font-bold text-slate-950">Allow the camera to scan labels</Text>
-        <Text className="mb-3 text-center text-base text-slate-800">Scanning checks that you have the right package.</Text>
+        <Text accessibilityRole="header" className="text-center text-xl font-bold text-ink">Allow the camera to scan labels</Text>
+        <Text className="mb-3 text-center text-base text-stone-800">Scanning checks that you have the right package.</Text>
         <Button title={permission.canAskAgain ? "Allow camera" : "Open phone settings"} onPress={() => void (permission.canAskAgain ? requestPermission() : Linking.openSettings())} />
         <Button title="Back" variant="secondary" onPress={() => router.back()} />
         </View>

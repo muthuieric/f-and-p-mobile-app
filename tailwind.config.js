@@ -9,17 +9,10 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: {
-          DEFAULT: "#067661",
-          dark: "#165e51",
-        },
-        secondary: "#00B050",
-        grocery: {
-          green: "#067661",
-          lightGreen: "#00B050",
-          gray: "#9CA3AF",
-          lightGray: "#F9FAFB",
-        },
+        // Same as the web app. Orange carries ink text; "strong" is orange for text on white
+        brand: { DEFAULT: "#ff5a1f", strong: "#b03503", soft: "#ffeee5" },
+        ink: { DEFAULT: "#14110f", raised: "#38312b" },
+        ground: "#efece7",
       },
     },
   },

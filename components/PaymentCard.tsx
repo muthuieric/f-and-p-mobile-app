@@ -72,17 +72,17 @@ export function PaymentCard({ task, reload }: { task: Shipment; reload: () => Pr
     );
   }
   return (
-    <View className="mb-4 rounded-2xl border border-slate-300 bg-white p-4">
-      <Text className="text-lg font-bold text-slate-950">{task.amountDue != null ? `Collect KES ${Number(task.amountDue).toLocaleString()}` : "Collect payment"}</Text>
+    <View className="mb-4 rounded-3xl bg-white p-5">
+      <Text className="text-2xl font-extrabold tracking-tight text-ink">{task.amountDue != null ? `Collect KES ${Number(task.amountDue).toLocaleString()}` : "Collect payment"}</Text>
       {checkoutId ? (
         <View accessibilityLiveRegion="polite" className="mt-3 flex-row items-center">
-          <ActivityIndicator color="#1d4ed8" />
-          <Text className="ml-3 flex-1 text-base text-slate-900">Waiting for the customer to enter their M-Pesa PIN…</Text>
+          <ActivityIndicator color="#b03503" />
+          <Text className="ml-3 flex-1 text-base text-ink">Waiting for the customer to enter their M-Pesa PIN…</Text>
         </View>
       ) : (
         <>
-          <Text className="mb-1 mt-2 text-sm font-semibold text-slate-800">Customer&apos;s M-Pesa number</Text>
-          <TextInput accessibilityLabel="Customer's M-Pesa number" value={phone} onChangeText={setPhone} placeholder="0712 345 678" placeholderTextColor="#475569" keyboardType="phone-pad" maxLength={20} className="mb-3 h-12 rounded-xl border border-slate-400 px-4 text-base text-slate-950" />
+          <Text className="mb-1 mt-2 text-sm font-semibold text-stone-800">Customer&apos;s M-Pesa number</Text>
+          <TextInput accessibilityLabel="Customer's M-Pesa number" value={phone} onChangeText={setPhone} placeholder="0712 345 678" placeholderTextColor="#57514b" keyboardType="phone-pad" maxLength={20} className="mb-3 h-12 rounded-xl border border-stone-400 px-4 text-base text-ink" />
           <Button title="Send M-Pesa prompt" variant="outline" loading={sending} disabled={!phone.trim()} onPress={() => void send()} />
         </>
       )}

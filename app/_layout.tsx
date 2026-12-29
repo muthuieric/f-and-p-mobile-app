@@ -60,8 +60,8 @@ function InitialLayout() {
 
   if (!loaded) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#f1f5f9" }}>
-        <ActivityIndicator size="large" color="#1d4ed8" />
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#efece7" }}>
+        <ActivityIndicator size="large" color="#b03503" />
       </View>
     );
   }
