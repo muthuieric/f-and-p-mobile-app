@@ -17,6 +17,8 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 - `lib/flow.ts` decides the rider's next step: accept, scan to collect, warehouse, start delivery, hand over.
 - A job becomes Delivered only after a signature or the customer's 6-digit code is accepted (`app/signature.tsx`).
 - `hooks/useLocationReporting.ts` shares the position while the app is open. Without a signal, positions stay on the phone (`lib/locationQueue.ts`) and are sent later.
+- `lib/outbox.ts` saves every accept, scan, problem report and signature on the phone before sending it. Without a signal they wait, survive a restart, and are sent in order with the time they really happened. If the server refuses one, the rider is told and chooses what to do. Delivery codes and M-Pesa prompts still need a signal.
+- Unsent work stays on the phone at sign-out, for the same rider only.
 - `hooks/useJobAlerts.ts` registers the phone for alerts about new, changed and removed jobs. The API sends them, and tapping one opens the job.
 - A label that won't scan can be typed in instead. The number still has to match the job.
 - The active job list is saved on the phone, so addresses are readable offline. It is erased at sign-out.

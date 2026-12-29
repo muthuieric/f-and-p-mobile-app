@@ -6,8 +6,10 @@ import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import "../global.css";
 import Button from "@/components/ui/Button";
+import { resourceCache } from "@clerk/clerk-expo/resource-cache";
 import { useJobAlerts } from "@/hooks/useJobAlerts";
 import { useLocationReporting } from "@/hooks/useLocationReporting";
+import { OutboxProvider } from "@/hooks/useOutbox";
 import { clearTaskCache } from "@/lib/taskCache";
 import { tokenCache } from "@/utils/cache";
 
@@ -74,7 +76,7 @@ function InitialLayout() {
   }
 
   return (
-    <>
+    <OutboxProvider userId={riderId}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />
@@ -87,7 +89,7 @@ function InitialLayout() {
           <Text style={{ color: "#451a03", fontWeight: "700", textAlign: "center" }}>Location is off, so dispatch and customers can&apos;t see you. Tap to turn it on.</Text>
         </TouchableOpacity>
       )}
-    </>
+    </OutboxProvider>
   );
 }
 
@@ -100,7 +102,8 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+    // The resource cache lets a signed-in rider open the app without a signal
+    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache} __experimental_resourceCache={resourceCache}>
       <ClerkLoaded>
         <SafeAreaProvider>
           <InitialLayout />

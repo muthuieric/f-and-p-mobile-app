@@ -22,7 +22,7 @@ function Point({ place, person, next, last }: { place: string; person: string; n
   );
 }
 
-export function TaskItem({ item }: { item: Shipment }) {
+export function TaskItem({ item, unsent }: { item: Shipment; unsent: boolean }) {
   const pickingUp = item.status === "Pending";
   const collect = mustCollect(item) && item.amountDue != null;
   return (
@@ -38,6 +38,7 @@ export function TaskItem({ item }: { item: Shipment }) {
           <View className="flex-1">
             <Text className="text-sm font-semibold text-stone-700">{item.trackingNumber}</Text>
             {pickingUp && !item.acceptedAt && <Text className="mt-1 text-sm font-bold text-brand-strong">New job, not accepted yet</Text>}
+            {unsent && <Text className="mt-1 text-sm font-bold text-amber-900">Not sent yet</Text>}
             {collect && <Text className="mt-1 text-sm font-bold text-amber-900">Collect KES {Number(item.amountDue).toLocaleString()}</Text>}
             {item.failureReason && <Text className="mt-1 text-sm text-red-800">{item.failureReason}</Text>}
           </View>

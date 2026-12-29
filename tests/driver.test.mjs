@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { JOB_STEPS, mustCollect, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
 import { ApiError, createRequest, errorMessage } from "../lib/http.ts";
 import { createLocationQueue, worthSending } from "../lib/locationQueue.ts";
+import { createOutbox, summarize, verdict, withOutbox } from "../lib/outbox.ts";
 import { forgetPushToken, rememberPushToken } from "../lib/pushToken.ts";
 
 const fix = (seconds, latitude = -1.28, extra = {}) => ({ latitude, longitude: 36.82, heading: null, speed: null, accuracy: 10, recordedAt: new Date(1_700_000_000_000 + seconds * 1000).toISOString(), ...extra });
@@ -114,6 +115,17 @@ describe("requests", () => {
     await assert.rejects(bad.request("/x"), { status: 401 });
     assert.equal(bad.state.signedOut, true);
   });
+  it("treats a session that can't be renewed as no connection, not as signed out", async () => {
+    let signedOut = false;
+    const request = createRequest({ baseUrl: "http://api", getToken: async () => { throw new Error("offline"); }, newId: () => "id", onSignedOut: () => { signedOut = true; }, fetch: async () => assert.fail("must not send") });
+    await assert.rejects(request("/x"), { status: 0, code: "NETWORK" });
+    assert.equal(signedOut, false);
+  });
+  it("keeps the key it was given", async () => {
+    const { request, calls } = setup([200, {}]);
+    await request("/x", { method: "POST", body: {}, idempotencyKey: "scan-1" });
+    assert.equal(calls[0].headers["Idempotency-Key"], "scan-1");
+  });
   it("never shows raw errors", () => assert.equal(errorMessage(new Error("undefined is not an object")), "Something went wrong. Please try again."));
 });
 
@@ -165,5 +177,149 @@ describe("sign-out", () => {
     assert.deepEqual(removed, ["t1"]);
     rememberPushToken("t2");
     await forgetPushToken(async () => { throw new Error("offline"); });
+  });
+});
+
+describe("outbox", () => {
+  const A = { id: "a", trackingNumber: "FPA" };
+  const B = { id: "b", trackingNumber: "FPB" };
+  const scan = (status) => ({ kind: "status", status });
+  const offline = () => new ApiError("No connection", 0, "NETWORK");
+
+  /** A phone with a disk, and a server that `reply` controls. */
+  const phone = () => {
+    const p = { disk: new Map(), log: [], reply: async () => ({}), ids: 0 };
+    p.start = () => createOutbox({
+      send: async (e) => {
+        const answer = await p.reply(e);
+        p.log.push(`${e.trackingNumber}:${e.action.status ?? e.action.kind}`);
+        return { id: e.shipmentId, updatedAt: "2026-01-02T00:00:00Z", ...answer };
+      },
+      storage: {
+        load: async () => [...p.disk.values()].map((v) => JSON.parse(v)).sort((a, b) => a.order - b.order),
+        put: async (e) => { if (p.full) throw new Error("disk full"); p.disk.set(e.id, JSON.stringify(e)); },
+        remove: async (id) => { p.disk.delete(id); },
+      },
+      newId: () => `id-${++p.ids}`,
+      now: () => new Date("2026-01-01T10:00:00Z"),
+      waitMs: 30,
+    });
+    return p;
+  };
+
+  it("keeps a whole delivery through a restart, then sends it in order", async () => {
+    const p = phone();
+    p.reply = async () => { throw offline(); };
+    const before = p.start();
+    for (const action of [{ kind: "accept" }, scan("Collected"), scan("Warehouse"), scan("In Transit"), { kind: "signature", signature: "png" }]) {
+      assert.equal(await before.perform(A, action), "waiting");
+    }
+    assert.equal(p.disk.size, 5);
+    const keys = [];
+    p.reply = async (e) => { keys.push(e.id); assert.equal(e.at, "2026-01-01T10:00:00.000Z"); };
+    const after = p.start();
+    await after.flush();
+    assert.deepEqual(p.log, ["FPA:accept", "FPA:Collected", "FPA:Warehouse", "FPA:In Transit", "FPA:signature"]);
+    assert.deepEqual(keys, ["id-1", "id-2", "id-3", "id-4", "id-5"]);
+    assert.equal(p.disk.size, 0);
+  });
+
+  it("repeats with the same key when the answer was lost", async () => {
+    const p = phone();
+    const keys = [];
+    p.reply = async (e) => { keys.push(e.id); if (keys.length === 1) throw offline(); };
+    const box = p.start();
+    assert.equal(await box.perform(A, scan("Collected")), "waiting");
+    assert.equal(await box.perform(A, scan("Collected")), "sent"); // an impatient second scan
+    assert.deepEqual(keys, ["id-1", "id-1"]);
+  });
+
+  it("doesn't let one job hold up another, and never sends past a refusal", async () => {
+    const p = phone();
+    p.reply = async () => { throw offline(); };
+    const box = p.start();
+    await box.perform(A, scan("Collected"));
+    await box.perform(A, scan("Warehouse"));
+    await box.perform(B, scan("Collected"));
+    p.reply = async (e) => { if (e.shipmentId === "a") throw new ApiError("Shipment not found.", 404, "NOT_FOUND"); };
+    await box.flush();
+    assert.deepEqual(p.log, ["FPB:Collected"]);
+    const { waiting, problems } = summarize(box.getState().entries);
+    assert.equal(waiting, 0);
+    assert.match(problems[0].message, /no longer yours/);
+    // The refusal is still there after a restart
+    const again = p.start();
+    await again.flush();
+    assert.equal(summarize(again.getState().entries).problems.length, 1);
+    p.reply = async () => ({});
+    await again.retry("a");
+    assert.deepEqual(p.log.slice(1), ["FPA:Collected", "FPA:Warehouse"]);
+    assert.equal(p.disk.size, 0);
+  });
+
+  it("carries on with other jobs after a server fault, and keeps the work", async () => {
+    const p = phone();
+    p.reply = async (e) => { if (e.shipmentId === "a") throw new ApiError("x", 500, "INTERNAL_ERROR"); };
+    const box = p.start();
+    assert.equal(await box.perform(A, scan("Collected")), "waiting");
+    assert.equal(await box.perform(B, scan("Collected")), "sent");
+    assert.equal(p.disk.size, 1);
+  });
+
+  it("tells the rider at once about a refusal, and leaves nothing behind", async () => {
+    const p = phone();
+    p.reply = async () => { throw new ApiError("Can't do that.", 409, "INVALID_TRANSITION"); };
+    const box = p.start();
+    await assert.rejects(box.perform(A, scan("Collected")), { message: "Can't do that." });
+    assert.equal(p.disk.size, 0);
+    assert.equal(box.getState().entries.length, 0);
+  });
+
+  it("doesn't keep the rider waiting on a slow connection", async () => {
+    const p = phone();
+    let answer;
+    p.reply = () => new Promise((resolve) => (answer = resolve));
+    const box = p.start();
+    assert.equal(await box.perform(A, scan("Collected")), "waiting");
+    answer({});
+    await box.flush();
+    assert.equal(p.disk.size, 0);
+  });
+
+  it("never claims to have saved what it couldn't", async () => {
+    const p = phone();
+    p.full = true;
+    const box = p.start();
+    await assert.rejects(box.perform(A, scan("Collected")), { code: "STORAGE" });
+    assert.equal(box.getState().entries.length, 0);
+  });
+
+  it("stops sending once the rider has changed", async () => {
+    const p = phone();
+    p.reply = async () => { throw offline(); };
+    const box = p.start();
+    await box.perform(A, scan("Collected"));
+    p.reply = async () => assert.fail("sent as somebody else");
+    box.stop();
+    await box.flush();
+    assert.equal(p.disk.size, 1);
+  });
+
+  it("sorts failures into offline, later and refused", () => {
+    const of = (status, code = "X") => verdict(new ApiError("", status, code));
+    assert.deepEqual([of(0), of(401), of(429), of(503), of(409, "REQUEST_IN_PROGRESS"), of(409), of(404)], ["offline", "offline", "offline", "later", "later", "refused", "refused"]);
+  });
+
+  it("shows the job as the rider left it", () => {
+    const job = { id: "a", status: "Pending", acceptedAt: null, updatedAt: "2026-01-01T00:00:00Z" };
+    const entry = (action, extra) => ({ id: action.kind, order: 1, shipmentId: "a", trackingNumber: "FPA", at: "2026-01-01T10:00:00Z", action, ...extra });
+    const entries = [entry({ kind: "accept" }), entry(scan("Collected"))];
+    assert.equal(withOutbox(job, { entries, sent: {} }).status, "Collected");
+    assert.equal(withOutbox(job, { entries: [entry(scan("Collected"), { problem: "no" })], sent: {} }).status, "Pending");
+    assert.equal(withOutbox({ ...job, id: "z" }, { entries, sent: {} }).status, "Pending");
+    // The newest answer wins, whether it came from the outbox or a reload
+    const sent = { a: { ...job, status: "Warehouse", updatedAt: "2026-01-02T00:00:00Z" } };
+    assert.equal(withOutbox(job, { entries: [], sent }).status, "Warehouse");
+    assert.equal(withOutbox({ ...job, updatedAt: "2026-01-03T00:00:00Z" }, { entries: [], sent }).status, "Pending");
   });
 });

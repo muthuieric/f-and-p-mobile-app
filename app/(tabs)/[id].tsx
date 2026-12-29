@@ -1,20 +1,23 @@
 import { useUser } from "@clerk/clerk-expo";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, MapPinCheck, Navigation, Phone } from "lucide-react-native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionBar } from "@/components/ActionBar";
 import { JobProgress } from "@/components/JobProgress";
+import { OutboxNotice } from "@/components/OutboxNotice";
 import { PaymentCard } from "@/components/PaymentCard";
 import { ProblemSheet } from "@/components/ProblemSheet";
 import { StatusBadge } from "@/components/StatusBadge";
 import Button from "@/components/ui/Button";
+import { useOutbox } from "@/hooks/useOutbox";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useShipmentApi } from "@/hooks/useShipmentApi";
 import { isDone, mustCollect, navigationUrl, nextStep } from "@/lib/flow";
 import { formatTime } from "@/lib/format";
 import { errorMessage } from "@/lib/http";
+import { withOutbox } from "@/lib/outbox";
 import { readTaskCache } from "@/lib/taskCache";
 import type { Shipment } from "@/types";
 
@@ -54,8 +57,9 @@ function TaskDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useUser();
   const userId = user?.id;
-  const { getShipment, accept, updateStatus } = useShipmentApi();
-  const [task, setTask] = useState<Shipment | null>(null);
+  const { getShipment } = useShipmentApi();
+  const { outbox, state } = useOutbox();
+  const [loaded, setTask] = useState<Shipment | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -89,13 +93,20 @@ function TaskDetail({ id }: { id: string }) {
   );
   useRealtime({ tasks_changed: () => void reload(), connect: () => void reload() });
 
-  if (!task) {
+  // Dispatch may have changed something else while this waited to be sent
+  const answer = state.sent[id];
+  useEffect(() => {
+    if (answer) void reload();
+  }, [answer, reload]);
+
+  if (!loaded) {
     return (
       <SafeAreaView className="flex-1 bg-ground">
         <View className="flex-1 justify-center p-6">
         {error ? (
           <View className="gap-3">
             <Text accessibilityRole="alert" className="mb-2 text-center text-lg text-ink">{error}</Text>
+            <OutboxNotice shipmentId={id} />
             <Button title="Try again" onPress={() => void reload()} />
             <Button title="Back to my jobs" variant="secondary" onPress={() => router.replace("/(tabs)")} />
           </View>
@@ -109,10 +120,12 @@ function TaskDetail({ id }: { id: string }) {
     );
   }
 
-  const step = nextStep(task);
+  const task = withOutbox(loaded, state);
+  // A refused update has to be settled first, or the next one would be refused too
+  const step = state.entries.some((e) => e.shipmentId === id && e.problem) ? null : nextStep(task);
 
   const onNext = async () => {
-    if (!step) return;
+    if (!step || !outbox) return;
     if (step.kind !== "accept") {
       const scan = () => router.push({ pathname: "/scanner", params: { shipmentId: task.id, trackingNumber: task.trackingNumber, status: task.status } });
       if (step.kind !== "proof" || !mustCollect(task)) return scan();
@@ -123,15 +136,10 @@ function TaskDetail({ id }: { id: string }) {
       ]);
       return;
     }
-    // Shown as accepted straight away, and undone if the server refuses
-    const before = task;
-    latest.current++;
-    setTask({ ...task, acceptedAt: new Date().toISOString() });
     setBusy(true);
     try {
-      setTask(await accept(task.id));
+      await outbox.perform(task, { kind: "accept" }); // shown as accepted straight away
     } catch (e) {
-      setTask(before);
       Alert.alert("Job not accepted", errorMessage(e));
       void reload();
     } finally {
@@ -140,10 +148,11 @@ function TaskDetail({ id }: { id: string }) {
   };
 
   const reportProblem = async (reason: string) => {
+    if (!outbox) return;
     setBusy(true);
     setProblemError(null);
     try {
-      setTask(await updateStatus(task.id, "Failed", reason));
+      await outbox.perform(task, { kind: "status", status: "Failed", failureReason: reason });
       setProblemOpen(false);
     } catch (e) {
       setProblemError(errorMessage(e));
@@ -182,7 +191,8 @@ function TaskDetail({ id }: { id: string }) {
           />
         }
       >
-        {error && (
+        <OutboxNotice shipmentId={id} />
+        {error && !state.entries.some((e) => e.shipmentId === id) && (
           <Text accessibilityRole="alert" className="mb-4 rounded-2xl border border-amber-400 bg-amber-100 p-4 text-base font-semibold text-amber-950">
             {error} Showing details saved earlier.
           </Text>

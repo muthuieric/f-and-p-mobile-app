@@ -2,7 +2,7 @@ import type { Shipment, ShipmentStatus } from "@/types";
 
 export type NextStep =
   | { kind: "accept"; label: string }
-  | { kind: "scan"; label: string; hint: string; to: ShipmentStatus }
+  | { kind: "scan"; label: string; hint: string; to: "Collected" | "Warehouse" | "In Transit" }
   | { kind: "proof"; label: string; hint: string };
 
 /** The one thing the rider should do next, or null when the job is finished. */

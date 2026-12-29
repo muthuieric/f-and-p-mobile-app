@@ -5,11 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, StatusBar, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FilterChip } from "@/components/FilterChip";
+import { OutboxNotice } from "@/components/OutboxNotice";
 import { TaskItem } from "@/components/TaskItem";
 import Button from "@/components/ui/Button";
+import { useOutbox } from "@/hooks/useOutbox";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useTasks, type Scope } from "@/hooks/useTasks";
 import { formatTime } from "@/lib/format";
+import { withOutbox } from "@/lib/outbox";
 
 const Skeleton = () => (
   <View accessibilityLabel="Loading jobs" className="flex-1 bg-ground p-4">
@@ -26,6 +29,7 @@ export default function Dashboard() {
   const [q, setQ] = useState("");
   const list = useTasks(user?.id ?? null, scope, q);
   const { refresh } = list;
+  const { outbox, state } = useOutbox();
 
   useEffect(() => {
     const timer = setTimeout(() => setQ(text.trim()), 350);
@@ -33,6 +37,11 @@ export default function Dashboard() {
   }, [text]);
 
   useRealtime({ tasks_changed: () => void refresh(), connect: () => void refresh() });
+
+  // Saved work has just reached the server
+  useEffect(() => {
+    if (Object.keys(state.sent).length) void refresh();
+  }, [state.sent, refresh]);
 
   // Refresh when coming back from a job; useTasks makes the first request itself
   const focusedBefore = useRef(false);
@@ -89,6 +98,7 @@ export default function Dashboard() {
         <Skeleton />
       ) : !list.tasks ? (
         <View className="flex-1 justify-center bg-ground px-6">
+          <OutboxNotice />
           <Text className="mb-4 text-center text-base text-ink">{list.error}</Text>
           <Button title="Try again" onPress={() => void list.refresh()} />
         </View>
@@ -96,10 +106,15 @@ export default function Dashboard() {
         <FlatList
           data={list.tasks}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <TaskItem item={item} />}
+          renderItem={({ item }) => <TaskItem item={withOutbox(item, state)} unsent={state.entries.some((e) => e.shipmentId === item.id)} />}
+          extraData={state}
+          ListHeaderComponent={<OutboxNotice />}
           className="bg-ground"
           contentContainerStyle={{ padding: 16, flexGrow: 1 }}
-          onRefresh={() => void list.pullToRefresh()}
+          onRefresh={() => {
+            void outbox?.flush();
+            void list.pullToRefresh();
+          }}
           refreshing={list.refreshing}
           onEndReached={() => void list.loadMore()}
           onEndReachedThreshold={0.4}

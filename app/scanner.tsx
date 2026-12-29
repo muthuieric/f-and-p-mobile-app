@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, Platform, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Button from "@/components/ui/Button";
-import { useShipmentApi } from "@/hooks/useShipmentApi";
+import { useOutbox } from "@/hooks/useOutbox";
 import { nextStep, scanMatches } from "@/lib/flow";
 import { errorMessage } from "@/lib/http";
 import type { ShipmentStatus } from "@/types";
@@ -28,7 +28,7 @@ export default function ScannerScreen() {
   const [typed, setTyped] = useState("");
   // The camera reports the same code many times a second
   const handling = useRef(false);
-  const { updateStatus } = useShipmentApi();
+  const { outbox } = useOutbox();
   const step = nextStep({ status, acceptedAt: "accepted" });
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function ScannerScreen() {
   }, []);
 
   const onScan = async ({ data }: { data: string }) => {
-    if (handling.current || !step || step.kind === "accept") return;
+    if (handling.current || !outbox || !step || step.kind === "accept") return;
     handling.current = true;
     if (!scanMatches(data, trackingNumber)) {
       buzz(Haptics.NotificationFeedbackType.Error);
@@ -51,7 +51,8 @@ export default function ScannerScreen() {
     }
     setSaving(true);
     try {
-      await updateStatus(shipmentId, step.to);
+      // Without a signal it is saved, and the job screen says so
+      await outbox.perform({ id: shipmentId, trackingNumber }, { kind: "status", status: step.to });
       buzz(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch (error) {
