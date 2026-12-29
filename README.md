@@ -26,6 +26,8 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 
 ## Before you publish to the stores
 
+- Release this version together with the API. The API no longer accepts version 1.0's way of finishing a delivery, unless `ALLOW_OLD_DRIVER_APP=true` is set there.
+- `allowBackup` is off, so saved jobs, photos and signatures aren't copied to Google Drive.
 - Version 1.1.0 has new native parts. Increase `version` in `app.json` whenever that happens: updates over the air only reach builds with the same version.
 - Google Play asks why the app uses a location foreground service. Answer: live delivery tracking, started by the rider, during an accepted job only. Apple may ask the same.
 - For crash reports, set `EXPO_PUBLIC_SENTRY_DSN` in EAS. Without it, nothing is sent.

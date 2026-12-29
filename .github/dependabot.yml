@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    # Expo decides which versions of native packages work together
+    ignore:
+      - { dependency-name: "expo*" }
+      - { dependency-name: "react*" }
+    open-pull-requests-limit: 5

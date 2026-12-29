@@ -36,15 +36,15 @@ export function useShipmentApi() {
           .join("&");
         return request<TaskPage>(`/drivers/tasks?${query}`);
       },
-      getShipment: (id: string) => request<Shipment>(`/shipments/${id}`),
-      accept: (id: string, { key, at }: Once) => request<Shipment>(`/shipments/${id}/accept`, { method: "POST", body: { occurredAt: at }, idempotencyKey: key, ...safeToRepeat }),
+      getShipment: (id: string) => request<Shipment>(`/shipments/${encodeURIComponent(id)}`),
+      accept: (id: string, { key, at }: Once) => request<Shipment>(`/shipments/${encodeURIComponent(id)}/accept`, { method: "POST", body: { occurredAt: at }, idempotencyKey: key, ...safeToRepeat }),
       updateStatus: (id: string, status: ShipmentStatus, failureReason: string | undefined, { key, at }: Once) =>
-        request<Shipment>(`/shipments/${id}/secure`, { method: "PUT", body: { status, failureReason, occurredAt: at }, idempotencyKey: key, ...safeToRepeat }),
+        request<Shipment>(`/shipments/${encodeURIComponent(id)}/secure`, { method: "PUT", body: { status, failureReason, occurredAt: at }, idempotencyKey: key, ...safeToRepeat }),
       submitSignature: (id: string, signature: string, { key, at }: Once) =>
-        request<Shipment>(`/shipments/${id}/signature`, { method: "POST", body: { signature, occurredAt: at }, idempotencyKey: key, timeoutMs: 60_000, ...safeToRepeat }),
+        request<Shipment>(`/shipments/${encodeURIComponent(id)}/signature`, { method: "POST", body: { signature, occurredAt: at }, idempotencyKey: key, timeoutMs: 60_000, ...safeToRepeat }),
       submitPhoto: (id: string, photo: string, receivedBy: string, { key, at }: Once) =>
-        request<Shipment>(`/shipments/${id}/photo`, { method: "POST", body: { photo, receivedBy, occurredAt: at }, idempotencyKey: key, timeoutMs: 60_000, ...safeToRepeat }),
-      submitCode: (id: string, code: string) => request<Shipment>(`/shipments/${id}/verify-code`, { method: "POST", body: { code } }),
+        request<Shipment>(`/shipments/${encodeURIComponent(id)}/photo`, { method: "POST", body: { photo, receivedBy, occurredAt: at }, idempotencyKey: key, timeoutMs: 60_000, ...safeToRepeat }),
+      submitCode: (id: string, code: string) => request<Shipment>(`/shipments/${encodeURIComponent(id)}/verify-code`, { method: "POST", body: { code } }),
       requestPayment: (shipmentId: string, phoneNumber: string) =>
         request<{ checkoutRequestId: string; amount: number }>("/drivers/initiate-payment", { method: "POST", body: { shipmentId, phoneNumber } }),
       getEarnings: () => request<Earnings>("/drivers/earnings"),
