@@ -1,5 +1,6 @@
 import { ClerkLoaded, ClerkProvider, useAuth, useUser } from "@clerk/clerk-expo";
-import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from "expo-router";
+import { useFonts } from "expo-font";
+import { SplashScreen, Stack, useRouter, useSegments, type ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +9,9 @@ import Button from "@/components/ui/Button";
 import { useLocationReporting } from "@/hooks/useLocationReporting";
 import { clearTaskCache } from "@/lib/taskCache";
 import { tokenCache } from "@/utils/cache";
+
+// The splash stays up until the headline font is ready, so text doesn't jump
+void SplashScreen.preventAutoHideAsync();
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -85,6 +89,13 @@ function InitialLayout() {
 }
 
 export default function RootLayout() {
+  const [fontReady, fontError] = useFonts({ ArchivoCondensed: require("../assets/fonts/ArchivoCondensed-ExtraBold.ttf") });
+  const ready = fontReady || fontError !== null; // without the font, the phone's own is used
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+  if (!ready) return null;
+
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <ClerkLoaded>

@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { Alert, Linking, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionBar } from "@/components/ActionBar";
+import { JobProgress } from "@/components/JobProgress";
 import { PaymentCard } from "@/components/PaymentCard";
 import { ProblemSheet } from "@/components/ProblemSheet";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -23,7 +24,7 @@ function Stop({ title, name, phone, address, lat, lng, current }: { title: strin
   return (
     <View className={`mb-4 rounded-3xl bg-white p-5 ${current ? "border-2 border-brand" : ""}`}>
       <Text className="text-sm font-bold text-stone-700">{title}</Text>
-      <Text className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{address ?? "Address not given"}</Text>
+      <Text className="mt-1 font-display text-3xl text-ink">{address ?? "Address not given"}</Text>
       <Text className="mt-0.5 text-base text-stone-800">{name}</Text>
       <View className="mt-3 flex-row gap-3">
         {address && (
@@ -193,6 +194,8 @@ function TaskDetail({ id }: { id: string }) {
             <Text className="ml-3 flex-1 text-base font-semibold text-ink">You&apos;ve arrived. The customer&apos;s tracking page shows it.</Text>
           </View>
         )}
+
+        {task.status !== "Failed" && <JobProgress task={task} />}
 
         {task.status === "Pending" ? [pickup, dropOff] : [dropOff, pickup]}
 

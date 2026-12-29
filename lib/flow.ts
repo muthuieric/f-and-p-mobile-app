@@ -22,6 +22,14 @@ export function nextStep(s: Pick<Shipment, "status" | "acceptedAt">): NextStep |
   }
 }
 
+export const JOB_STEPS = ["Accept", "Collect", "Warehouse", "Set off", "Deliver"];
+
+/** How many of JOB_STEPS are finished. The next one is what `nextStep` asks for. */
+export function stepsDone(s: Pick<Shipment, "status" | "acceptedAt">) {
+  if (s.status === "Pending") return s.acceptedAt ? 1 : 0;
+  return { Collected: 2, Warehouse: 3, "In Transit": 4, Delivered: 5, Failed: 0 }[s.status];
+}
+
 export const isDone = (status: ShipmentStatus) => status === "Delivered" || status === "Failed";
 
 /** Labels may hold the tracking number alone, or a tracking link that contains it. */

@@ -73,7 +73,7 @@ export function PaymentCard({ task, reload }: { task: Shipment; reload: () => Pr
   }
   return (
     <View className="mb-4 rounded-3xl bg-white p-5">
-      <Text className="text-2xl font-extrabold tracking-tight text-ink">{task.amountDue != null ? `Collect KES ${Number(task.amountDue).toLocaleString()}` : "Collect payment"}</Text>
+      <Text className="font-display text-3xl text-ink">{task.amountDue != null ? `Collect KES ${Number(task.amountDue).toLocaleString()}` : "Collect payment"}</Text>
       {checkoutId ? (
         <View accessibilityLiveRegion="polite" className="mt-3 flex-row items-center">
           <ActivityIndicator color="#b03503" />

@@ -120,7 +120,7 @@ export default function ProfileScreen() {
                             />
                         ) : (
                             <View className="w-28 h-28 rounded-full bg-stone-800 items-center justify-center border-4 border-white">
-                            <Text className="text-white text-3xl font-bold">
+                            <Text className="font-display text-white text-4xl">
                                 {getInitials()}
                             </Text>
                             </View>
@@ -128,7 +128,7 @@ export default function ProfileScreen() {
                         <View className="absolute bottom-0 right-0 bg-green-500 w-6 h-6 rounded-full border-2 border-white" />
                     </View>
                     
-                    <Text className="text-2xl font-bold text-ink">
+                    <Text className="font-display text-3xl text-ink">
                         {user?.fullName || "Driver"}
                     </Text>
                     <Text className="text-stone-500 text-base mb-4">

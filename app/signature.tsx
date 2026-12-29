@@ -48,7 +48,7 @@ export default function ProofScreen() {
         <View className="flex-1 justify-center p-6">
         <View accessibilityLiveRegion="polite" className="mb-8 items-center">
           <CheckCircle size={72} color="#047857" />
-          <Text className="mt-4 text-2xl font-bold text-ink">Delivered</Text>
+          <Text className="mt-4 font-display text-5xl text-ink">Delivered</Text>
           <Text className="mt-1 text-lg text-stone-700">{trackingNumber}</Text>
         </View>
         <Button title="Back to my jobs" onPress={() => router.dismissTo("/(tabs)")} />
@@ -65,7 +65,7 @@ export default function ProofScreen() {
             <ChevronLeft size={28} color="#14110f" />
           </TouchableOpacity>
           <View className="flex-1">
-            <Text accessibilityRole="header" className="text-xl font-bold text-ink">Confirm delivery</Text>
+            <Text accessibilityRole="header" className="font-display text-3xl text-ink">Confirm delivery</Text>
             <Text className="text-base text-stone-700">{trackingNumber}</Text>
           </View>
         </View>
@@ -98,7 +98,7 @@ export default function ProofScreen() {
               textContentType="oneTimeCode"
               maxLength={6}
               editable={!busy}
-              className="h-20 rounded-2xl border-2 border-stone-500 text-center text-4xl font-bold tracking-widest text-ink"
+              className="h-20 rounded-2xl border-2 border-ink text-center text-4xl font-bold tracking-widest text-ink"
             />
           </View>
         )}

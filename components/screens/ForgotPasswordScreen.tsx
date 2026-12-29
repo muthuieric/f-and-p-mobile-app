@@ -17,7 +17,7 @@ export default function ForgotPasswordScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const { control, handleSubmit, watch, setError, formState: { errors } } = useForm({
+  const { control, handleSubmit, setError, formState: { errors } } = useForm({
     defaultValues: {
       email: "",
       code: "",
@@ -26,8 +26,7 @@ export default function ForgotPasswordScreen() {
     }
   });
 
-  const email = watch("email");
-  const password = watch("password");
+  const [sentTo, setSentTo] = useState("");
 
   const onSendCode = async (data: any) => {
     if (!isLoaded) return;
@@ -38,6 +37,7 @@ export default function ForgotPasswordScreen() {
         strategy: "reset_password_email_code",
         identifier: data.email,
       });
+      setSentTo(data.email);
       setStep("code");
       Alert.alert("Check your email", "We sent you a verification code.");
     } catch (err: any) {
@@ -82,29 +82,32 @@ export default function ForgotPasswordScreen() {
           showsVerticalScrollIndicator={false} 
           contentContainerStyle={{ flexGrow: 1 }}
         >
-            <TouchableOpacity 
+            <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Back"
                 onPress={() => router.back()} 
-                className="mt-4 mb-6 w-10 h-10 items-center justify-center bg-white border border-stone-200 rounded-full shadow-sm"
+                className="mt-4 mb-6 w-12 h-12 items-center justify-center bg-white border border-stone-200 rounded-full shadow-sm"
             >
-                <Ionicons name="arrow-back" size={20} color="#334155" />
+                <Ionicons name="arrow-back" size={20} color="#14110f" />
             </TouchableOpacity>
 
             <View className="items-center mb-10">
                 <View className="w-16 h-16 bg-brand-soft rounded-2xl items-center justify-center mb-4">
                     <Ionicons name="lock-closed" size={32} color="#b03503" />
                 </View>
-                <Text className="text-2xl font-bold text-ink text-center mb-2">
+                <Text className="font-display text-4xl text-ink text-center mb-2">
                     {step === "email" ? "Reset Password" : "Create New Password"}
                 </Text>
                 <Text className="text-stone-500 text-center px-4 leading-5">
                     {step === "email" 
                         ? "Enter the email associated with your driver account."
-                        : `We sent a code to ${email}. Enter it below.`}
+                        : `We sent a code to ${sentTo}. Enter it below.`}
                 </Text>
             </View>
 
+            {/* Keys keep the two steps' fields apart; without them the form mixes up their values */}
             {step === "email" ? (
-            <View>
+            <View key="email">
                 <Controller
                 control={control}
                 name="email"
@@ -125,7 +128,7 @@ export default function ForgotPasswordScreen() {
                 <Button title="Send Verification Code" onPress={handleSubmit(onSendCode)} loading={loading} />
             </View>
             ) : (
-            <View>
+            <View key="code">
                 <Controller
                 control={control}
                 name="code"
@@ -165,7 +168,7 @@ export default function ForgotPasswordScreen() {
                 <Controller
                 control={control}
                 name="confirmPassword"
-                rules={{ required: "Confirm password", validate: (val) => val === password || "Passwords don't match" }}
+                rules={{ required: "Confirm password", validate: (val, form) => val === form.password || "Passwords don't match" }}
                 render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                     label="Confirm Password"

@@ -66,7 +66,7 @@ export default function ScannerScreen() {
     return (
       <SafeAreaView className="flex-1 bg-ground">
         <View className="flex-1 justify-center gap-3 p-6">
-        <Text accessibilityRole="header" className="text-center text-xl font-bold text-ink">Allow the camera to scan labels</Text>
+        <Text accessibilityRole="header" className="text-center font-display text-4xl text-ink">Allow the camera to scan labels</Text>
         <Text className="mb-3 text-center text-base text-stone-800">Scanning checks that you have the right package.</Text>
         <Button title={permission.canAskAgain ? "Allow camera" : "Open phone settings"} onPress={() => void (permission.canAskAgain ? requestPermission() : Linking.openSettings())} />
         <Button title="Back" variant="secondary" onPress={() => router.back()} />
@@ -81,17 +81,17 @@ export default function ScannerScreen() {
         <CameraView onBarcodeScanned={problem || saving ? undefined : onScan} barcodeScannerSettings={{ barcodeTypes: ["qr", "code128"] }} style={{ flex: 1 }} />
       )}
       <SafeAreaView className="absolute inset-0 justify-between" pointerEvents="box-none">
-        <View className="flex-row items-center bg-black/70 px-2 py-2">
+        <View className="flex-row items-center bg-ink px-2 py-3">
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close scanner" onPress={() => router.back()} className="h-12 w-12 items-center justify-center">
             <X size={28} color="white" />
           </TouchableOpacity>
           <View className="flex-1">
-            <Text className="text-lg font-bold text-white">{step && step.kind !== "accept" ? step.hint : "Nothing to scan"}</Text>
+            <Text className="font-display text-2xl text-white">{step && step.kind !== "accept" ? step.hint : "Nothing to scan"}</Text>
             <Text className="text-base text-white">{trackingNumber}</Text>
           </View>
         </View>
-        <View pointerEvents="none" className="h-64 w-64 self-center rounded-3xl border-4 border-white" />
-        <View className="min-h-32 justify-center bg-black/70 p-4">
+        <View pointerEvents="none" className="h-64 w-64 self-center rounded-3xl border-4 border-brand" />
+        <View className="min-h-32 justify-center bg-ink p-4">
           {saving ? (
             <View accessibilityLiveRegion="polite" className="flex-row items-center justify-center">
               <ActivityIndicator color="white" />

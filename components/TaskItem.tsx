@@ -14,7 +14,7 @@ function Point({ place, person, next, last }: { place: string; person: string; n
         {!last && <View className="mt-1 w-0.5 flex-1 bg-stone-300" />}
       </View>
       <View className={`flex-1 ${last ? "" : "pb-4"}`}>
-        <Text className={next ? "text-xl font-extrabold tracking-tight text-ink" : "text-base text-stone-700"} numberOfLines={2}>{place}</Text>
+        <Text className={next ? "font-display text-2xl text-ink" : "text-base text-stone-700"} numberOfLines={2}>{place}</Text>
         <Text className={next ? "text-base text-stone-800" : "text-sm text-stone-600"}>{person}</Text>
       </View>
     </View>

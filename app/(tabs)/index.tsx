@@ -53,7 +53,7 @@ export default function Dashboard() {
       <StatusBar barStyle="light-content" />
       <View className="bg-ink px-4 pb-4 pt-4">
         <View className="mb-3 flex-row items-end justify-between">
-          <Text accessibilityRole="header" className="text-4xl font-black tracking-tighter text-white">My jobs</Text>
+          <Text accessibilityRole="header" className="font-display text-5xl text-white">My jobs</Text>
           <Text className="mb-1 text-base font-semibold text-stone-300">{list.tasks || !list.error ? summary : ""}</Text>
         </View>
         <View accessibilityRole="tablist" className="mb-3 flex-row gap-2">

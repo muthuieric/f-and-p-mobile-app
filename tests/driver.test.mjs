@@ -1,7 +1,7 @@
 // Run with: node --test tests/   (Node 22.18 or newer; needs no packages)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { navigationUrl, nextStep, scanMatches } from "../lib/flow.ts";
+import { JOB_STEPS, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
 import { ApiError, createRequest, errorMessage } from "../lib/http.ts";
 import { createLocationQueue, worthSending } from "../lib/locationQueue.ts";
 
@@ -129,6 +129,12 @@ describe("delivery flow", () => {
   it("offers nothing on a finished job", () => {
     assert.equal(nextStep({ status: "Delivered" }), null);
     assert.equal(nextStep({ status: "Failed" }), null);
+  });
+  it("counts finished steps in line with what the rider is asked to do", () => {
+    const path = [{ status: "Pending", acceptedAt: null }, { status: "Pending", acceptedAt: "x" }, { status: "Collected" }, { status: "Warehouse" }, { status: "In Transit" }, { status: "Delivered" }];
+    assert.deepEqual(path.map(stepsDone), [0, 1, 2, 3, 4, 5]);
+    // A next step exists exactly while steps remain
+    for (const s of path) assert.equal(nextStep(s) !== null, stepsDone(s) < JOB_STEPS.length);
   });
   it("matches only the right label", () => {
     assert.equal(scanMatches(" fpabc123 ", "FPABC123"), true);

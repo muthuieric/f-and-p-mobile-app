@@ -135,7 +135,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
             <View className="w-24 h-24 bg-brand-soft rounded-full items-center justify-center mb-6">
               <Ionicons name="mail-outline" size={40} color="#b03503" />
             </View>
-            <Text className="text-2xl font-bold text-stone-900 mb-2">
+            <Text className="font-display text-4xl text-ink mb-2">
               Check Your Email
             </Text>
             <Text className="text-stone-600 text-center mb-8">
@@ -187,7 +187,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
               Driver Companion App
             </Text>
                  
-          <Text className="text-2xl font-bold text-stone-900 text-center mb-2">
+          <Text className="font-display text-4xl text-ink text-center mb-2">
             Create Your Account
           </Text>
           <Text className="text-stone-600 text-center">
