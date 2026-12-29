@@ -36,6 +36,8 @@ export function useShipmentApi() {
       submitCode: (id: string, code: string) => request<Shipment>(`/shipments/${id}/verify-code`, { method: "POST", body: { code } }),
       requestPayment: (shipmentId: string, phoneNumber: string) =>
         request<{ checkoutRequestId: string; amount: number }>("/drivers/initiate-payment", { method: "POST", body: { shipmentId, phoneNumber } }),
+      savePushToken: (token: string) => request("/drivers/push-token", { method: "POST", body: { token }, ...safeToRepeat }),
+      removePushToken: (token: string) => request("/drivers/push-token", { method: "DELETE", body: { token } }),
       sendLocations: (points: Fix[]) => request("/locations/batch", { method: "POST", body: { points } }),
     };
   }, [getToken, signOut]);

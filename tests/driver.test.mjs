@@ -1,9 +1,10 @@
 // Run with: node --test tests/   (Node 22.18 or newer; needs no packages)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { JOB_STEPS, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
+import { JOB_STEPS, mustCollect, navigationUrl, nextStep, scanMatches, stepsDone } from "../lib/flow.ts";
 import { ApiError, createRequest, errorMessage } from "../lib/http.ts";
 import { createLocationQueue, worthSending } from "../lib/locationQueue.ts";
+import { forgetPushToken, rememberPushToken } from "../lib/pushToken.ts";
 
 const fix = (seconds, latitude = -1.28, extra = {}) => ({ latitude, longitude: 36.82, heading: null, speed: null, accuracy: 10, recordedAt: new Date(1_700_000_000_000 + seconds * 1000).toISOString(), ...extra });
 
@@ -136,6 +137,14 @@ describe("delivery flow", () => {
     // A next step exists exactly while steps remain
     for (const s of path) assert.equal(nextStep(s) !== null, stepsDone(s) < JOB_STEPS.length);
   });
+  it("warns about unpaid cash-on-delivery jobs only", () => {
+    const job = { paymentMethod: "COD", paymentStatus: "Pending", status: "In Transit" };
+    assert.equal(mustCollect(job), true);
+    assert.equal(mustCollect({ ...job, paymentStatus: "Failed" }), true);
+    assert.equal(mustCollect({ ...job, paymentStatus: "Paid" }), false);
+    assert.equal(mustCollect({ ...job, paymentMethod: "Prepaid" }), false);
+    assert.equal(mustCollect({ ...job, status: "Failed" }), false);
+  });
   it("matches only the right label", () => {
     assert.equal(scanMatches(" fpabc123 ", "FPABC123"), true);
     assert.equal(scanMatches("https://x.test/track?number=FPABC123", "FPABC123"), true);
@@ -144,5 +153,17 @@ describe("delivery flow", () => {
   it("navigates to coordinates when they are known", () => {
     assert.match(navigationUrl("Sarit", -1.26, 36.8), /destination=-1\.26%2C36\.8$/);
     assert.match(navigationUrl("Sarit Centre"), /destination=Sarit%20Centre$/);
+  });
+});
+
+describe("sign-out", () => {
+  it("removes this phone's alerts once, and carries on without a signal", async () => {
+    const removed = [];
+    rememberPushToken("t1");
+    await forgetPushToken(async (t) => { removed.push(t); });
+    await forgetPushToken(async (t) => { removed.push(t); });
+    assert.deepEqual(removed, ["t1"]);
+    rememberPushToken("t2");
+    await forgetPushToken(async () => { throw new Error("offline"); });
   });
 });

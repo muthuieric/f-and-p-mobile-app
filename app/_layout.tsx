@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import "../global.css";
 import Button from "@/components/ui/Button";
+import { useJobAlerts } from "@/hooks/useJobAlerts";
 import { useLocationReporting } from "@/hooks/useLocationReporting";
 import { clearTaskCache } from "@/lib/taskCache";
 import { tokenCache } from "@/utils/cache";
@@ -41,7 +42,9 @@ function InitialLayout() {
   const loaded = isAuthLoaded && isUserLoaded;
   const isDriver = user?.publicMetadata?.role === "driver";
   // Runs here, not on one screen, so the map stays live during a delivery
-  const locationAllowed = useLocationReporting(loaded && isSignedIn && isDriver ? user.id : null);
+  const riderId = loaded && isSignedIn && isDriver ? user.id : null;
+  const locationAllowed = useLocationReporting(riderId);
+  useJobAlerts(riderId);
 
   useEffect(() => {
     if (!loaded) return;

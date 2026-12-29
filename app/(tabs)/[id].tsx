@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import Button from "@/components/ui/Button";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useShipmentApi } from "@/hooks/useShipmentApi";
-import { isDone, navigationUrl, nextStep } from "@/lib/flow";
+import { isDone, mustCollect, navigationUrl, nextStep } from "@/lib/flow";
 import { formatTime } from "@/lib/format";
 import { errorMessage } from "@/lib/http";
 import { readTaskCache } from "@/lib/taskCache";
@@ -114,7 +114,13 @@ function TaskDetail({ id }: { id: string }) {
   const onNext = async () => {
     if (!step) return;
     if (step.kind !== "accept") {
-      router.push({ pathname: "/scanner", params: { shipmentId: task.id, trackingNumber: task.trackingNumber, status: task.status } });
+      const scan = () => router.push({ pathname: "/scanner", params: { shipmentId: task.id, trackingNumber: task.trackingNumber, status: task.status } });
+      if (step.kind !== "proof" || !mustCollect(task)) return scan();
+      const amount = task.amountDue != null ? `KES ${Number(task.amountDue).toLocaleString()}` : "The payment";
+      Alert.alert("Not paid yet", `${amount} hasn't been received by M-Pesa. Collect it before you hand over the package.`, [
+        { text: "Collect payment", style: "cancel" },
+        { text: "Hand over anyway", style: "destructive", onPress: scan },
+      ]);
       return;
     }
     // Shown as accepted straight away, and undone if the server refuses

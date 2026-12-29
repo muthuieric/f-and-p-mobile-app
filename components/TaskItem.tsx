@@ -1,6 +1,7 @@
 import { Link } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Text, TouchableOpacity, View } from "react-native";
+import { mustCollect } from "@/lib/flow";
 import { formatTime } from "@/lib/format";
 import type { Shipment } from "@/types";
 import { StatusBadge } from "./StatusBadge";
@@ -23,7 +24,7 @@ function Point({ place, person, next, last }: { place: string; person: string; n
 
 export function TaskItem({ item }: { item: Shipment }) {
   const pickingUp = item.status === "Pending";
-  const collect = item.paymentMethod === "COD" && item.paymentStatus !== "Paid" && item.amountDue != null && item.status !== "Failed";
+  const collect = mustCollect(item) && item.amountDue != null;
   return (
     <Link href={{ pathname: "/(tabs)/[id]", params: { id: item.id } }} asChild>
       <TouchableOpacity accessibilityRole="button" className="mb-3 rounded-3xl bg-white p-5">

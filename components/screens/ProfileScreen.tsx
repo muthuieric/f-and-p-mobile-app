@@ -16,6 +16,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { useShipmentApi } from "@/hooks/useShipmentApi";
+import { forgetPushToken } from "@/lib/pushToken";
 import { clearTaskCache } from "@/lib/taskCache";
 
 interface ProfileFormData {
@@ -25,6 +27,7 @@ interface ProfileFormData {
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
+  const { removePushToken } = useShipmentApi();
   const { user, isLoaded } = useUser();
 
   const [editMode, setEditMode] = useState(false);
@@ -53,6 +56,7 @@ export default function ProfileScreen() {
         style: "destructive",
         onPress: async () => {
           try {
+            await forgetPushToken(removePushToken); // needs the session, so it comes first
             await clearTaskCache();
             await signOut();
           } catch {
