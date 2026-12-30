@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir -p out
           cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon > ../out/gradle.txt 2>&1 || { grep -nE "error:|FAILED|went wrong|Missing class" -A12 ../out/gradle.txt | head -150 > ../out/failed.txt; exit 1; }
+          grep -A12 'expo.modules.haptics.arguments' app/build/outputs/mapping/release/mapping.txt | cut -c1-160 | head -60
           tail -5 ../out/gradle.txt; ls -la app/build/outputs/apk/release app/build/outputs/mapping/release || true
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 1 }
@@ -70,3 +71,30 @@ jobs:
           rm -rf /tmp/r && mkdir /tmp/r && cp out/emu.txt out/*.png out/state.txt out/log.txt out/failed.txt out/u1.xml /tmp/r/ 2>/dev/null || true
           cd /tmp/r && git init -q -b check/android-result && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "Result"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" check/android-result
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: ls -d /Applications/Xcode*; xcodebuild -version
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: |
+          mkdir -p out; cd ios
+          xcodebuild -workspace FPDriver.xcworkspace -scheme FPDriver -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO > ../out/xcode.txt 2>&1 || { grep -nE "error:|BUILD FAILED" -B2 -A6 ../out/xcode.txt | head -100; exit 1; }
+          tail -3 ../out/xcode.txt
+      - name: Start in a simulator
+        run: |
+          D=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b
+          xcrun simctl install $D ios/build/Build/Products/Release-iphonesimulator/FPDriver.app
+          xcrun simctl launch $D com.fandpcourier.app; sleep 45
+          xcrun simctl io $D screenshot out/ios.png
+          xcrun simctl spawn $D launchctl list | grep fandp || echo "NOT RUNNING"
+          mkdir /tmp/r; cp out/ios.png /tmp/r; cd /tmp/r; git init -q -b check/ios-result; git add -A; git -c user.name=ci -c user.email=ci@example.com commit -qm Result
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" check/ios-result
