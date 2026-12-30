@@ -1,4 +1,5 @@
-import { useSignIn, useSSO } from "@clerk/clerk-expo";
+import { useSSO } from "@clerk/expo";
+import { useSignIn } from "@clerk/expo/legacy";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
@@ -108,15 +109,15 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
       await setActive({ session: signInAttempt.createdSessionId });
       // Router redirect is handled by _layout.tsx
     } 
-    else if (signInAttempt.status === "needs_second_factor") {
-      // Detect available 2FA method
+    else if (signInAttempt.status === "needs_second_factor" || signInAttempt.status === "needs_client_trust") {
+      // needs_client_trust: Clerk checks a password sign-in on a phone it has not seen before
       const factor = signInAttempt.supportedSecondFactors?.find(
         (f: any) => f.strategy === "phone_code" || f.strategy === "email_code"
       );
 
       if (factor) {
         // Trigger the code to be sent
-        await signIn.prepareSecondFactor({ strategy: factor.strategy, phoneNumberId: factor.phoneNumberId });
+        await signIn.prepareSecondFactor({ strategy: factor.strategy, phoneNumberId: factor.phoneNumberId, emailAddressId: factor.emailAddressId });
         setTwoFactorStrategy(factor.strategy);
         setPendingTwoFactor(true);
         Alert.alert("Security Check", `A verification code has been sent to your ${factor.strategy === 'phone_code' ? 'phone' : 'email'}.`);
@@ -234,7 +235,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
 
                 <Button
                   title="Login to Your Account"
-                  onPress={handleSubmit(onSubmit)}
+                  onPress={() => void handleSubmit(onSubmit)()}
                   loading={loading}
                 />
               </>
@@ -269,7 +270,7 @@ export default function SignInScreen({ onSignUp }: SignInScreenProps) {
 
                 <Button
                   title="Verify & Login"
-                  onPress={handleSubmit(onVerifyTwoFactor)}
+                  onPress={() => void handleSubmit(onVerifyTwoFactor)()}
                   loading={loading}
                 />
                 

@@ -1,7 +1,6 @@
-import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { Flashlight, FlashlightOff, Keyboard, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, Platform, Text, TextInput, TouchableOpacity, View } from "react-native";

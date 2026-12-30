@@ -1,4 +1,4 @@
-import { ClerkLoaded, ClerkProvider, useAuth, useUser } from "@clerk/clerk-expo";
+import { ClerkLoaded, ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { useFonts } from "expo-font";
 import { SplashScreen, Stack, useRouter, useSegments, type ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from 
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import "../global.css";
 import Button from "@/components/ui/Button";
-import { resourceCache } from "@clerk/clerk-expo/resource-cache";
+import { resourceCache } from "@clerk/expo/resource-cache";
 import { useJobAlerts } from "@/hooks/useJobAlerts";
 import { useLocationReporting } from "@/hooks/useLocationReporting";
 import { OutboxProvider } from "@/hooks/useOutbox";

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useAuth, useUser } from "@clerk/clerk-expo";
+import { useAuth, useUser } from "@clerk/expo";
 import Constants from "expo-constants";
 import React, { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -222,7 +222,7 @@ export default function ProfileScreen() {
 
                     <Button
                         title="Save Changes"
-                        onPress={handleSubmit(onSubmit)}
+                        onPress={() => void handleSubmit(onSubmit)()}
                         loading={loading}
                     />
                     </View>

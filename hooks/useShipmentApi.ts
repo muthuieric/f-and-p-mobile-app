@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/clerk-expo";
+import { useAuth } from "@clerk/expo";
 import { randomUUID } from "expo-crypto";
 import { useMemo } from "react";
 import { useLatest } from "./useLatest";

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useSignUp, useSSO } from "@clerk/clerk-expo";
+import { useSSO } from "@clerk/expo";
+import { useSignUp } from "@clerk/expo/legacy";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
@@ -317,7 +318,7 @@ export default function SignUpScreen({ onSignIn }: SignUpScreenProps) {
 
           <Button
             title="Create Account"
-            onPress={handleSubmit(onSubmit)}
+            onPress={() => void handleSubmit(onSubmit)()}
             loading={loading}
           />
         </View>

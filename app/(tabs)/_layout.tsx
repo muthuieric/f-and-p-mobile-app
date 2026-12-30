@@ -1,7 +1,12 @@
-import React from "react";
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import type { ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const icon = (name: keyof typeof Ionicons.glyphMap) =>
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Ionicons name={name} size={size} color={color as string} />; // always one of the two tints below
+  };
 
 export default function TabLayout() {
   const { bottom } = useSafeAreaInsets();
@@ -20,9 +25,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "My jobs",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cube" size={size} color={color} />
-          ),
+          tabBarIcon: icon("cube"),
         }}
       />
 
@@ -30,9 +33,7 @@ export default function TabLayout() {
         name="earnings"
         options={{
           title: "Earnings",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="wallet" size={size} color={color} />
-          ),
+          tabBarIcon: icon("wallet"),
         }}
       />
 
@@ -40,9 +41,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
-          ),
+          tabBarIcon: icon("person"),
         }}
       />
 

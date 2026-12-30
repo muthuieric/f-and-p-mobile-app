@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/clerk-expo";
+import { useUser } from "@clerk/expo";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, MapPinCheck, Navigation, Phone } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -98,6 +98,7 @@ function TaskDetail({ id }: { id: string }) {
   // Dispatch may have changed something else while this waited to be sent
   const answer = state.sent[id];
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only sets state once the server has answered
     if (answer) void reload();
   }, [answer, reload]);
 

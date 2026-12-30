@@ -1,4 +1,4 @@
-import { useUser } from "@clerk/clerk-expo";
+import { useUser } from "@clerk/expo";
 import * as Location from "expo-location";
 import { useFocusEffect } from "expo-router";
 import { Package, Route, Search } from "lucide-react-native";
@@ -132,7 +132,7 @@ export default function Dashboard() {
         </View>
       ) : (
         <FlatList
-          data={shown}
+          data={shown ?? []}
           keyExtractor={(item) => item.id}
           renderItem={({ item, index }) => <TaskItem item={item} stop={planned && nextPoint(item) ? index + 1 : undefined} unsent={state.entries.some((e) => e.shipmentId === item.id)} />}
           extraData={state}
@@ -157,7 +157,7 @@ export default function Dashboard() {
           onEndReached={() => void list.loadMore()}
           onEndReachedThreshold={0.4}
           keyboardShouldPersistTaps="handled"
-          ListFooterComponent={list.loadingMore ? <ActivityIndicator color="#b03503" /> : null}
+          ListFooterComponent={list.loadingMore ? <ActivityIndicator color="#b03503" /> : undefined}
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center p-8">
               <Package size={48} color="#57514b" />

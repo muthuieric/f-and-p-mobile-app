@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useSignIn } from "@clerk/clerk-expo";
+import { useSignIn } from "@clerk/expo/legacy";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Controller, useForm } from "react-hook-form";
@@ -125,7 +125,7 @@ export default function ForgotPasswordScreen() {
                     />
                 )}
                 />
-                <Button title="Send Verification Code" onPress={handleSubmit(onSendCode)} loading={loading} />
+                <Button title="Send Verification Code" onPress={() => void handleSubmit(onSendCode)()} loading={loading} />
             </View>
             ) : (
             <View key="code">
@@ -184,7 +184,7 @@ export default function ForgotPasswordScreen() {
                 )}
                 />
 
-                <Button title="Set New Password" onPress={handleSubmit(onResetPassword)} loading={loading} />
+                <Button title="Set New Password" onPress={() => void handleSubmit(onResetPassword)()} loading={loading} />
                 
                 <TouchableOpacity onPress={() => setStep("email")} className="mt-6">
                     <Text className="text-stone-500 text-center">Change email address</Text>

@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/clerk-expo";
+import { useAuth } from "@clerk/expo";
 import { useEffect } from "react";
 import { io, type Socket } from "socket.io-client";
 import { Config } from "@/constants/Config";

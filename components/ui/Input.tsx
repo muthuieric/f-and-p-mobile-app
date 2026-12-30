@@ -3,7 +3,8 @@ import React, { forwardRef } from "react";
 import {
   Text,
   TextInput,
-  TextInputProps,
+  type TextInputInstance,
+  type TextInputProps,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -17,7 +18,7 @@ interface InputProps extends TextInputProps {
   containerClassName?: string;
 }
 
-export default forwardRef<TextInput, InputProps>(function Input(
+export default forwardRef<TextInputInstance, InputProps>(function Input(
   {
     label,
     error,

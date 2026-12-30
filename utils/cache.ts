@@ -1,2 +1,2 @@
 // Clerk's own cache: keeps the session in the phone's encrypted storage
-export { tokenCache } from "@clerk/clerk-expo/token-cache";
+export { tokenCache } from "@clerk/expo/token-cache";

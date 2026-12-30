@@ -1,6 +1,6 @@
 # F&P Courier driver app
 
-Expo 54 app for riders. The API and web console are in the `f-and-p-admin` repository.
+Expo 58 app for riders. Needs iOS 16.4 or Android 7, and newer. The API and web console are in the `f-and-p-admin` repository.
 
 ```bash
 npm install
@@ -26,13 +26,14 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 
 ## Packages
 
-`vendor/` holds three small stand-ins, because Expo 54 still asks for older versions with known security problems. `tar` and `image-size` pass the work on to the fixed versions and are used only while building. `decode-uri-component` replaces a slow decoder for links. `overrides` in `package.json` points to them. After an Expo upgrade, try removing them: `npm audit` should stay at 0.
+`overrides` in `package.json` moves a few packages past versions with known security problems. After an Expo upgrade, try removing them: `npm audit` should stay at 0.
 
 ## Before you publish to the stores
 
 - Release this version together with the API. The API no longer accepts version 1.0's way of finishing a delivery, unless `ALLOW_OLD_DRIVER_APP=true` is set there.
 - `allowBackup` is off, so saved jobs, photos and signatures aren't copied to Google Drive.
-- Version 1.1.0 has new native parts. Increase `version` in `app.json` whenever that happens: updates over the air only reach builds with the same version.
+- Version 1.2.0 moved from Expo 54 to 58, so it needs a new build. Increase `version` in `app.json` whenever that happens: updates over the air only reach builds with the same version.
+- Android release builds are now shrunk, which can remove code that is only found while running. Test a `preview` build on a phone before each store release. To turn shrinking off, set `android.enableMinifyInReleaseBuilds` to `false` with `expo-build-properties`.
 - Google Play asks why the app uses a location foreground service. Answer: live delivery tracking, started by the rider, during an accepted job only. Apple may ask the same.
 - For crash reports, set `EXPO_PUBLIC_SENTRY_DSN` in EAS. Without it, nothing is sent.
 
