@@ -1,0 +1,29 @@
+12-30 08:10:15.073  4421  4421 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 08:10:15.083  4421  4421 I AndroidRuntime: Using default boot image
+12-30 08:10:15.083  4421  4421 I AndroidRuntime: Leaving lock profiling enabled
+12-30 08:10:15.293  4421  4421 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 08:10:15.651  4421  4421 I AndroidRuntime: VM exiting with result code 0.
+12-30 08:10:17.424  4440  4487 W ExpoModulesV2: expo.modules.haptics.arguments.NotificationType does not implement io.github.expo.modules.v2.Enumerable. It crosses to JavaScript here, but R8 keeps an enum's entries and its property only when it does, so a release build may fail on it or send its entry names instead
+12-30 08:10:17.424  4440  4487 W ExpoModulesV2: expo.modules.haptics.arguments.ImpactStyle does not implement io.github.expo.modules.v2.Enumerable. It crosses to JavaScript here, but R8 keeps an enum's entries and its property only when it does, so a release build may fail on it or send its entry names instead
+12-30 08:10:17.424  4440  4487 W ExpoModulesV2: expo.modules.haptics.arguments.HapticType does not implement io.github.expo.modules.v2.Enumerable. It crosses to JavaScript here, but R8 keeps an enum's entries and its property only when it does, so a release build may fail on it or send its entry names instead
+12-30 08:10:17.424  4440  4487 I ExpoModulesCore: ✅ Expo Modules v2 installed 3 module(s) on globalThis.expo.modules
+12-30 08:10:17.451  4440  4487 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class expo.modules.kotlin.views.GroupViewManagerWrapper
+12-30 08:10:17.521  4440  4487 I ReactNativeJS: Running "main"
+12-30 08:10:17.525  4440  4487 W ReactNativeJS: ImageBackground is deprecated and will be removed in a future release. Use a View with an absolutely positioned Image instead. See https://reactnative.dev/docs/imagebackground
+12-30 08:10:17.696  4440  4487 W ReactNativeJS: Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview
+12-30 08:10:28.170  1044  1072 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.development.DevelopmentMemtagFooterPreferenceController
+12-30 08:10:28.170  1044  1072 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.development.DevelopmentMemtagFooterPreferenceController
+12-30 08:10:28.171  1044  1072 W SliceDataConverter: Caused by: java.lang.NoSuchMethodException: com.android.settings.network.telephony.CallsDefaultSubscriptionController.<init> [class android.content.Context, class java.lang.String]
+12-30 08:10:28.177  1044  1072 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-30 08:10:28.177  1044  1072 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-30 08:10:28.198  1044  1072 W SliceDataConverter: Caused by: java.lang.NoSuchMethodException: com.android.settings.network.telephony.CallsDefaultSubscriptionController.<init> [class android.content.Context, class java.lang.String]
+12-30 08:10:28.211  1044  1072 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-30 08:10:28.211  1044  1072 W SliceDataConverter: Caused by: java.lang.ClassNotFoundException: com.android.settings.applications.appinfo.ManageAppLocalePreferenceController
+12-30 08:10:28.217  1044  1072 W SliceDataConverter: Caused by: java.lang.NoSuchMethodException: com.android.settings.network.NetworkProviderSimsCategoryController.<init> [class android.content.Context, class java.lang.String]
+12-30 08:10:28.227  1044  1072 W SliceDataConverter: Caused by: java.lang.NoSuchMethodException: com.android.settings.fuelgauge.batteryusage.BatteryChartPreferenceController.<init> [class android.content.Context, class java.lang.String]
+12-30 08:11:01.078  5582  5582 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 08:11:01.082  5582  5582 I AndroidRuntime: Using default boot image
+12-30 08:11:01.082  5582  5582 I AndroidRuntime: Leaving lock profiling enabled
+12-30 08:11:01.185  5582  5582 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 08:11:02.246  5582  5582 D AndroidRuntime: Shutting down VM
+12-30 08:11:09.963  4440  4487 W ExpoModulesCore: Introspectable data is missing for class expo.modules.camera.records.DocumentScannerOptions. Falling back to reflection-based conversion, which may have performance implications. To fix this, ensure that the Record class is properly annotated with expo.modules.kotlin.types.Introspectable and that the necessary metadata is available at runtime.
