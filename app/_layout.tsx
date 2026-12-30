@@ -1,6 +1,7 @@
 import { ClerkLoaded, ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { useFonts } from "expo-font";
 import { SplashScreen, Stack, useRouter, useSegments, type ErrorBoundaryProps } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ActivityIndicator, Alert, Linking, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -80,6 +81,8 @@ function InitialLayout() {
 
   return (
     <OutboxProvider userId={riderId}>
+      {/* For the light sign-in screens. The jobs list, further down, sets its own */}
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />

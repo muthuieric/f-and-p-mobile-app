@@ -33,7 +33,7 @@ Only accounts with the `driver` role can sign in. An admin sets it under Users i
 - Release this version together with the API. The API no longer accepts version 1.0's way of finishing a delivery, unless `ALLOW_OLD_DRIVER_APP=true` is set there.
 - `allowBackup` is off, so saved jobs, photos and signatures aren't copied to Google Drive.
 - Version 1.2.0 moved from Expo 54 to 58, so it needs a new build. Increase `version` in `app.json` whenever that happens: updates over the air only reach builds with the same version.
-- Android release builds are now shrunk, which can remove code that is only found while running. Test a `preview` build on a phone before each store release. To turn shrinking off, set `android.enableMinifyInReleaseBuilds` to `false` with `expo-build-properties`.
+- Android release builds are now shrunk, which can remove code that is only found while running. Test a `preview` build on a phone before each store release. To turn shrinking off, set `android.enableMinifyInReleaseBuilds` to `false` in the `expo-build-properties` part of `app.json`. The rule there keeps the scan vibration working.
 - Google Play asks why the app uses a location foreground service. Answer: live delivery tracking, started by the rider, during an accepted job only. Apple may ask the same.
 - For crash reports, set `EXPO_PUBLIC_SENTRY_DSN` in EAS. Without it, nothing is sent.
 
