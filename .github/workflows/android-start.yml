@@ -24,18 +24,29 @@ jobs:
           mkdir -p out
           cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon > ../out/gradle.txt 2>&1 || { grep -nE "error:|FAILED|went wrong|Missing class" -A12 ../out/gradle.txt | head -150 > ../out/failed.txt; exit 1; }
           tail -5 ../out/gradle.txt; ls -la app/build/outputs/apk/release app/build/outputs/mapping/release || true
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 1 }
+  run:
+    needs: start
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: mkdir -p out
       - name: Start in an emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; df -h / | tail -1
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
           yes | sdkmanager --install emulator "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6
           nohup emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > out/emu.txt 2>&1 &
-          timeout 400 adb wait-for-device
+          timeout 240 adb wait-for-device || { cat out/emu.txt; exit 1; }
           for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
           sleep 20
-          adb install android/app/build/outputs/apk/release/app-release.apk
+          adb install app-release.apk
           adb logcat -c
           adb shell monkey -p com.fandpcourier.app -c android.intent.category.LAUNCHER 1
           sleep 45; adb exec-out screencap -p > out/1.png
@@ -56,6 +67,6 @@ jobs:
       - name: Save what happened
         if: always()
         run: |
-          rm -rf /tmp/r && mkdir /tmp/r && tail -c 200000 out/gradle.txt > /tmp/r/gradle.txt; cp out/*.png out/state.txt out/log.txt out/failed.txt out/u1.xml /tmp/r/ 2>/dev/null || true
+          rm -rf /tmp/r && mkdir /tmp/r && cp out/emu.txt out/*.png out/state.txt out/log.txt out/failed.txt out/u1.xml /tmp/r/ 2>/dev/null || true
           cd /tmp/r && git init -q -b check/android-result && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "Result"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" check/android-result
